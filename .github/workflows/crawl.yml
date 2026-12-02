@@ -149,9 +149,9 @@ jobs:
           if Path("data/state.json").exists():
               state.update(json.loads(Path("data/state.json").read_text(encoding="utf-8")))
 
-          for f in sorted(glob.glob("artifacts/*/shard-*.manifest.json")):
+          for f in sorted(glob.glob("artifacts/**/shard-*.manifest.json", recursive=True)):
               manifest.extend(json.loads(Path(f).read_text(encoding="utf-8")))
-          for f in sorted(glob.glob("artifacts/*/shard-*.json")):
+          for f in sorted(glob.glob("artifacts/**/shard-*.json", recursive=True)):
               if f.endswith(".manifest.json"):
                   continue
               state.update(json.loads(Path(f).read_text(encoding="utf-8")))
