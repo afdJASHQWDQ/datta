@@ -1,11 +1,5 @@
-https://datta.ir/
-https://datta.ir/library
-https://datta.ir/library/12021850837713548188
-https://datta.ir/library/neshast%3A313ef62a-f2e2-4a4f-c500-08d606441130
-https://datta.ir/library/10444344590630024339/article/55176
-https://datta.ir/library/4687546238878663724
-https://datta.ir/library/12813502521337657905
-https://datta.ir/maghzafzar
-https://datta.ir/maghzafzar/fanoos
-https://datta.ir/robots.txt
+https://datta.ir/api/ui/documents?document_type=%D9%82%D8%A7%D9%86%D9%88%D9%86&limit=5&offset=0
+https://datta.ir/api/ui/documents?limit=5&offset=0
+https://datta.ir/api/ui/documents/12021850837713548188
+https://datta.ir/library/12021850837713548188?page=2
 https://datta.ir/sitemap.xml
