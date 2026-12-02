@@ -155,4 +155,8 @@ class HttpClient:
         if params:
             url += "?" + urllib.parse.urlencode(params)
         body = self.get_bytes(url)
-        return json.loads(body.decode("utf-8"))
+        try:
+            return json.loads(body.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError) as exc:
+            snippet = body[:200].decode("utf-8", errors="replace")
+            raise HttpError(f"non-JSON response for {url}: {exc}; body starts: {snippet!r}") from exc
