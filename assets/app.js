@@ -7,10 +7,18 @@
   const TYPE_META = {
     "قانون": { cls: "type-law", dot: "#10b981" },
     "مقرره": { cls: "type-reg", dot: "#06b6d4" },
+    "آیین‌نامه": { cls: "type-reg", dot: "#06b6d4" },
+    "تصویب‌نامه": { cls: "type-reg", dot: "#0891b2" },
     "رویه قضایی": { cls: "type-proc", dot: "#6366f1" },
     "رأی": { cls: "type-ruling", dot: "#a855f7" },
+    "رأی وحدت رویه": { cls: "type-ruling", dot: "#9333ea" },
+    "رأی هیأت عمومی دیوان عدالت اداری": { cls: "type-ruling", dot: "#a855f7" },
+    "رأی هیأت تخصصی دیوان عدالت اداری": { cls: "type-ruling", dot: "#c084fc" },
     "نشست قضائی": { cls: "type-neshast", dot: "#f59e0b" },
     "نظر": { cls: "type-opinion", dot: "#f43f5e" },
+    "نظریه مشورتی": { cls: "type-opinion", dot: "#f43f5e" },
+    "نظر رئیس مجلس": { cls: "type-opinion", dot: "#e11d48" },
+    "لایحه": { cls: "type-other", dot: "#64748b" },
     "سایر": { cls: "type-other", dot: "#64748b" },
   };
 
@@ -252,9 +260,11 @@
       crawledByType[t] = (crawledByType[t] || 0) + 1;
     }
 
-    const allTypes = Array.from(
-      new Set([...TYPE_ORDER, ...Object.keys(crawledByType), ...Object.keys(state.countsByType)])
-    );
+    const crawledTypes = Object.entries(crawledByType)
+      .filter(([, cnt]) => cnt > 0)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fa"))
+      .map(([t]) => t);
+    const allTypes = crawledTypes.length ? crawledTypes : TYPE_ORDER;
 
     const cards = [
       `<button type="button" class="type-pill-card ${state.selectedType === "" ? "active" : ""}" data-type="">
