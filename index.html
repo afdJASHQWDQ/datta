@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>کاوشگر داده‌های کرال‌شده داتا | datta.ir Corpus Explorer</title>
+  <link rel="preload" href="./assets/fonts/Vazirmatn-RD-wght.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="7" stroke="currentColor" stroke-width="2"/>
+            <path d="M8.5 9.5h11M8.5 14h11M8.5 18.5h6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">کاوشگر اسناد حقوقی داتا</h1>
+          <p class="brand-subtitle">مرورگر، جستجوگر و تحلیل‌گر داده‌های استخراج‌شده از <span>datta.ir</span></p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="syncBadge" class="sync-badge" title="آخرین همگام‌سازی کرالر">در حال بارگذاری...</span>
+        <div class="export-group">
+          <button id="exportJsonBtn" type="button" class="btn btn-ghost" title="دانلود فهرست فیلترشده با فرمت JSON">
+            خروجی JSON
+          </button>
+          <button id="exportCsvBtn" type="button" class="btn btn-ghost" title="دانلود فهرست فیلترشده با فرمت CSV">
+            خروجی CSV
+          </button>
+        </div>
+        <button id="themeToggleBtn" type="button" class="btn btn-icon" aria-label="تغییر حالت نمایش روز و شب" title="تغییر حالت روز / شب">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="overview-band">
+    <div class="container">
+      <div class="kpi-grid" id="kpiGrid">
+        <article class="kpi-card">
+          <span class="kpi-label">اسناد کرال‌شده در مخزن</span>
+          <strong class="kpi-value" id="kpiCrawled">—</strong>
+          <span class="kpi-foot" id="kpiFullTextFoot">در حال بارگذاری فهرست...</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">کل اسناد سامانه داتا</span>
+          <strong class="kpi-value" id="kpiTotalSite">—</strong>
+          <span class="kpi-foot" id="kpiCoverageFoot">آمار مستقیم API مرجع</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">مجموع مواد و بندهای استخراجی</span>
+          <strong class="kpi-value" id="kpiArticles">—</strong>
+          <span class="kpi-foot" id="kpiAvgArticlesFoot">در اسناد نمایه‌شده</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">تنوع نوع سند و موضوعات</span>
+          <strong class="kpi-value" id="kpiDiversity">—</strong>
+          <span class="kpi-foot" id="kpiAuthoritiesFoot">پوشش مراجع تصویب</span>
+        </article>
+      </div>
+
+      <div class="section-heading">
+        <h2>تفکیک بر اساس «نوع سند»</h2>
+        <span class="section-hint">برای فیلتر سریع روی هر نوع سند کلیک کنید</span>
+      </div>
+      <div class="type-strip" id="typeStrip" role="tablist" aria-label="فیلتر نوع سند"></div>
+    </div>
+  </section>
+
+  <main class="container workspace">
+    <aside class="filters-panel" aria-label="فیلترهای جستجو">
+      <div class="panel-box">
+        <label class="field-label" for="searchInput">جستجو در اسناد کرال‌شده</label>
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="8.5" cy="8.5" r="5.75"/><path d="M13 13l4.2 4.2" stroke-linecap="round"/>
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="جستجوی عنوان، موضوع، مرجع یا متن مواد..."
+            autocomplete="off"
+          />
+          <button id="clearSearchBtn" type="button" class="clear-input-btn hidden" aria-label="پاک کردن جستجو">×</button>
+        </div>
+
+        <div class="search-mode-bar" id="searchModeBar">
+          <button type="button" class="mode-pill active" data-mode="meta">عنوان و فراداده</button>
+          <button type="button" class="mode-pill" data-mode="fulltext" id="fulltextModeBtn">متن کامل مواد</button>
+        </div>
+        <p id="searchModeHint" class="micro-hint">جستجوی آنی در عنوان، خلاصه، نوع سند، موضوعات و مرجع تصویب</p>
+      </div>
+
+      <div class="panel-box">
+        <div class="box-header">
+          <span class="field-label">موضوعات استخراج‌شده</span>
+          <span id="topicTotalBadge" class="count-pill">۰</span>
+        </div>
+        <input
+          id="topicSearchInput"
+          type="search"
+          class="compact-input"
+          placeholder="فیلتر در بین موضوعات..."
+          autocomplete="off"
+        />
+        <div id="topicList" class="topic-list" role="listbox" aria-label="فهرست موضوعات"></div>
+      </div>
+
+      <div class="panel-box">
+        <label class="field-label" for="authoritySelect">مرجع تصویب / صدور</label>
+        <select id="authoritySelect" class="select-control">
+          <option value="">همه مراجع تصویب</option>
+        </select>
+
+        <label class="check-row" for="onlyFullTextCheck">
+          <input id="onlyFullTextCheck" type="checkbox" />
+          <span>فقط اسناد دارای متن کامل محلی</span>
+        </label>
+
+        <button id="resetFiltersBtn" type="button" class="btn btn-reset">
+          پاک‌سازی همه فیلترها
+        </button>
+      </div>
+    </aside>
+
+    <section class="results-panel">
+      <div class="results-toolbar">
+        <div class="results-summary">
+          <strong id="resultsCountText">در حال بارگذاری اسناد...</strong>
+          <div id="activeFilterChips" class="active-chips"></div>
+        </div>
+
+        <div class="results-controls">
+          <select id="sortSelect" class="select-control select-compact" aria-label="مرتب‌سازی">
+            <option value="approved_desc">جدیدترین تاریخ تصویب</option>
+            <option value="articles_desc">بیشترین تعداد مواد</option>
+            <option value="title_asc">عنوان (الفبایی)</option>
+            <option value="type_asc">نوع سند</option>
+          </select>
+
+          <div class="view-switch" role="group" aria-label="نحوه نمایش">
+            <button type="button" class="view-btn active" data-view="cards" title="نمای کارتی">کارت</button>
+            <button type="button" class="view-btn" data-view="table" title="نمای جدولی فشرده">جدول</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="loadingState" class="state-box">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>در حال خواندن داده‌های کرال‌شده از <code>data/manifest.json</code>...</p>
+      </div>
+
+      <div id="emptyState" class="state-box hidden">
+        <h3>سندی با این فیلترها یافت نشد</h3>
+        <p>عبارت جستجو را تغییر دهید یا فیلتر نوع سند و موضوعات را پاک کنید.</p>
+        <button id="emptyResetBtn" type="button" class="btn btn-primary">نمایش همه اسناد</button>
+      </div>
+
+      <div id="documentsContainer" class="docs-cards"></div>
+
+      <div id="paginationBar" class="pagination-bar hidden">
+        <button id="prevPageBtn" type="button" class="btn btn-ghost">صفحه قبل</button>
+        <span id="pageInfoText" class="page-info"></span>
+        <button id="nextPageBtn" type="button" class="btn btn-ghost">صفحه بعد</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full-Document Reader Drawer -->
+  <div id="readerBackdrop" class="reader-backdrop hidden" aria-hidden="true">
+    <aside id="readerDrawer" class="reader-drawer" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+      <header class="reader-header">
+        <div class="reader-header-top">
+          <div class="reader-badges" id="readerBadges"></div>
+          <div class="reader-actions">
+            <button id="copyDocJsonBtn" type="button" class="btn btn-ghost btn-sm">کپی JSON سند</button>
+            <a id="readerDattaLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
+              صفحه در داتا ↗
+            </a>
+            <button id="closeReaderBtn" type="button" class="btn btn-icon" aria-label="بستن پنجره مطالعه">×</button>
+          </div>
+        </div>
+        <h2 id="readerTitle" class="reader-title"></h2>
+        <div id="readerMetaGrid" class="reader-meta-grid"></div>
+      </header>
+
+      <div class="reader-toolbar">
+        <div class="search-input-wrap reader-search-wrap">
+          <input
+            id="articleSearchInput"
+            type="search"
+            placeholder="جستجو در متن مواد، تبصره‌ها یا پرسش و نظریه این سند..."
+            autocomplete="off"
+          />
+        </div>
+        <select id="articleJumpSelect" class="select-control select-compact reader-jump">
+          <option value="">پرش سریع به ماده / بخش...</option>
+        </select>
+        <span id="articleFilterStat" class="reader-stat"></span>
+      </div>
+
+      <div id="readerBody" class="reader-body"></div>
+    </aside>
+  </div>
+
+  <script src="./assets/app.js" defer></script>
+</body>
+</html>

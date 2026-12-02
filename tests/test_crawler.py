@@ -13,7 +13,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from crawler.api import DattaAPI  # noqa: E402
 from crawler.crawl import ids_in_jsonl, load_state, save_state, shard_range  # noqa: E402
-from crawler.records import build_record, document_url, manifest_entry  # noqa: E402
+from crawler.records import (  # noqa: E402
+    build_record,
+    document_url,
+    extract_topic_labels,
+    manifest_entry,
+    safe_doc_id,
+    viewer_doc_payload,
+)
+from crawler.serve import normalize_persian  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -64,12 +72,30 @@ class TestRecords(unittest.TestCase):
 
     def test_manifest_entry(self):
         detail = load("detail_civil_code.json")["document"]
-        entry = manifest_entry(build_record(None, detail))
+        rec = build_record(None, detail)
+        entry = manifest_entry(rec)
         self.assertEqual(entry["id"], "12021850837713548188")
+        self.assertEqual(entry["safe_id"], "12021850837713548188")
         self.assertEqual(entry["title"], detail["title"])
         self.assertEqual(entry["type"], "قانون")
         self.assertEqual(entry["subject"], "قراردادها")
+        self.assertIn("مدني", entry["topics"])
+        self.assertEqual(entry["approval_authority"], "مجلس شورای ملی")
         self.assertEqual(entry["article_count"], 1546)
+        self.assertTrue(entry["excerpt"])
+
+    def test_viewer_doc_payload_and_safe_id(self):
+        detail = load("detail_neshast.json")["document"]
+        rec = build_record(None, detail)
+        self.assertEqual(
+            safe_doc_id(rec["id"]),
+            "neshast_313ef62a-f2e2-4a4f-c500-08d606441130",
+        )
+        payload = viewer_doc_payload(rec)
+        self.assertEqual(len(payload["articles"]), 4)
+        self.assertEqual(payload["articles"][0]["label"], "پرسش")
+        self.assertTrue(payload["articles"][0]["text"])
+        self.assertEqual(normalize_persian("قانون مدني كشور"), "قانون مدنی کشور")
 
     def test_document_url(self):
         self.assertEqual(document_url("123"), "https://datta.ir/library/123")

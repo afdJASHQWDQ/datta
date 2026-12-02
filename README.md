@@ -58,6 +58,20 @@ Results:
 > rather than git. Download the artifacts from the run page, or run the
 > crawler locally (below) for a permanent local copy.
 
+## Browse Crawled Data (Web Explorer)
+
+A full Persian RTL web explorer (`index.html` + `assets/`) is included for
+browsing, filtering by **نوع سند** and **موضوعات**, full-text searching across
+crawled articles, reading complete documents (`data/docs/*.json`), and
+exporting filtered results to JSON/CSV:
+
+```bash
+python -m crawler.serve --port 8000
+# then open http://localhost:8000
+```
+
+It also works as a pure static site (e.g. GitHub Pages from branch root `/`).
+
 ## Run it locally
 
 Python 3.10+, no third-party dependencies:
