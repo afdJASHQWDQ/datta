@@ -1,6 +1,10 @@
 name: Probe (debug)
 
 on:
+  push:
+    paths:
+      - "tools/probe_urls.txt"
+      - ".github/workflows/probe.yml"
   workflow_dispatch:
     inputs:
       urls:
@@ -24,7 +28,12 @@ jobs:
         env:
           URLS: ${{ inputs.urls }}
         run: |
-          mapfile -t arr < <(printf '%s\n' "$URLS" | sed '/^\s*$/d')
+          if [ -n "$URLS" ]; then
+            printf '%s\n' "$URLS" > /tmp/urls.txt
+          else
+            cp tools/probe_urls.txt /tmp/urls.txt
+          fi
+          mapfile -t arr < <(sed '/^\s*$/d' /tmp/urls.txt)
           python tools/probe.py probe_out "${arr[@]}"
       - uses: actions/upload-artifact@v4
         with:
