@@ -105,7 +105,7 @@ jobs:
 
       - name: Crawl shard ${{ matrix.shard }}
         run: |
-          mkdir -p data/state data/docs_new
+          mkdir -p data/state data/docs_new data/shards
           if [ ! -f "data/state/shard-${SHARD}.json" ] && [ -f data/state.json ]; then
             cp data/state.json "data/state/shard-${SHARD}.json"
           fi

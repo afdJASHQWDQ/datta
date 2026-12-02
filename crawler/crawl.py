@@ -115,10 +115,10 @@ def fetch_listing_parallel(
             try:
                 page = fut.result()
                 pages[off] = page.get("documents") or []
-            except HttpError as exc:
+            except Exception as exc:  # noqa: BLE001 - log & isolate, never sink the shard
                 print(
                     f"  !! listing page type={document_type} offset={off} "
-                    f"limit={lim} failed: {exc}",
+                    f"limit={lim} failed: {type(exc).__name__}: {exc}",
                     flush=True,
                 )
                 failed_spans.append((off, lim))
@@ -132,10 +132,10 @@ def fetch_listing_parallel(
             try:
                 page = api.list_documents(document_type, sub_lim, sub_off)
                 pages[sub_off] = page.get("documents") or []
-            except HttpError as exc:
+            except Exception as exc:  # noqa: BLE001 - log & skip, recoverable later
                 print(
                     f"  !! listing sub-page type={document_type} offset={sub_off} "
-                    f"limit={sub_lim} skipped: {exc}",
+                    f"limit={sub_lim} skipped: {type(exc).__name__}: {exc}",
                     flush=True,
                 )
 
@@ -195,6 +195,24 @@ def collect_work_items(
     return items, total_in_shard
 
 
+def _total_count_with_retry(api: DattaAPI, document_type: str | None, attempts: int = 4) -> int:
+    """``api.total_count`` with patience — a transient throttle must not kill a shard."""
+    last: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            return api.total_count(document_type)
+        except Exception as exc:  # noqa: BLE001 - retried below
+            last = exc
+            wait_s = min(5.0 * (attempt + 1), 30.0)
+            print(
+                f"  !! total_count({document_type}) attempt {attempt + 1}/{attempts} "
+                f"failed: {type(exc).__name__}: {exc} (retry in {wait_s:.0f}s)",
+                flush=True,
+            )
+            time.sleep(wait_s)
+    raise HttpError(f"total_count({document_type}) failed after {attempts} attempts: {last}")
+
+
 # ----------------------------------------------------------------------
 # listing-only full-corpus index (fast path)
 # ----------------------------------------------------------------------
@@ -227,7 +245,7 @@ def crawl_listing_only(
             if args.limit is not None:
                 s_start, s_end = shard_range(args.limit, args.shard, args.shard_count)
             else:
-                total = api.total_count(doc_type)
+                total = _total_count_with_retry(api, doc_type)
                 s_start, s_end = shard_range(total, args.shard, args.shard_count)
             if s_end <= s_start:
                 continue
