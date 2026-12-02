@@ -13,7 +13,11 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: probe-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   probe:
@@ -21,6 +25,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -34,9 +40,16 @@ jobs:
             cp tools/probe_urls.txt /tmp/urls.txt
           fi
           mapfile -t arr < <(sed '/^\s*$/d' /tmp/urls.txt)
+          rm -rf probe_out
           python tools/probe.py probe_out "${arr[@]}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: probe-out
-          path: probe_out/
-          retention-days: 3
+      - name: Commit probe output
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A probe_out
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "probe: captured raw responses [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
