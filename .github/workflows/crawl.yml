@@ -105,6 +105,7 @@ jobs:
 
       - name: Crawl shard ${{ matrix.shard }}
         run: |
+          set -o pipefail
           mkdir -p data/state data/docs_new data/shards
           if [ ! -f "data/state/shard-${SHARD}.json" ] && [ -f data/state.json ]; then
             cp data/state.json "data/state/shard-${SHARD}.json"
@@ -199,8 +200,7 @@ jobs:
           logs_dir.mkdir(parents=True, exist_ok=True)
           for lf in sorted(glob.glob("artifacts/**/shard-*.log", recursive=True)):
               lines = Path(lf).read_text(encoding="utf-8", errors="replace").splitlines()
-              tail = "\\n".join(lines[-80:])
-              (logs_dir / Path(lf).name).write_text(tail + "\\n", encoding="utf-8")
+              (logs_dir / Path(lf).name).write_text("\n".join(lines[-80:]) + "\n", encoding="utf-8")
 
           # Copy compact viewer doc JSONs within a safe 55 MB repo budget
           MAX_DOCS_BYTES = 55 * 1024 * 1024

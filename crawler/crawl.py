@@ -93,19 +93,22 @@ def fetch_listing_parallel(
     end: int,
     workers: int = 4,
 ) -> list[dict]:
-    """Fetch listing offsets ``[start, end)`` concurrently across *workers*."""
+    """Fetch listing offsets ``[start, end)`` concurrently across *workers*.
+
+    Resilient by design: a page that fails all retries is logged and retried
+    sequentially in smaller windows; a window that still fails is skipped
+    (a later run re-indexes the gap) instead of sinking the whole shard.
+    """
     if end <= start:
         return []
     spans = [
         (off, min(PAGE_SIZE, end - off))
         for off in range(start, end, PAGE_SIZE)
     ]
-    if workers <= 1 or len(spans) <= 2:
-        return list(iter_listing(api, document_type, start, end))
-
     pages: dict[int, list[dict]] = {}
     failed_spans: list[tuple[int, int]] = []
-    with ThreadPoolExecutor(max_workers=workers) as pool:
+    pool_workers = max(1, min(workers, len(spans)))
+    with ThreadPoolExecutor(max_workers=pool_workers) as pool:
         futs = {
             pool.submit(api.list_documents, document_type, lim, off): (off, lim)
             for off, lim in spans
@@ -267,9 +270,13 @@ def crawl_listing_only(
             manifest_path.write_text(
                 json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
             )
+            expected = s_end - s_start
+            gap_note = ""
+            if new < expected:
+                gap_note = f"  ⚠️ GAP: {expected - new} docs skipped (site errors) — rerun to fill"
             print(
-                f"  [{doc_type or 'ALL'}] indexed {new} docs "
-                f"(range {s_start}:{s_end}) in {time.time() - t1:.1f}s",
+                f"  [{doc_type or 'ALL'}] indexed {new}/{expected} docs "
+                f"(range {s_start}:{s_end}) in {time.time() - t1:.1f}s{gap_note}",
                 flush=True,
             )
 
