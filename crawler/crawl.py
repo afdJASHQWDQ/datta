@@ -230,18 +230,20 @@ def crawl_listing_only(
 ) -> int:
     """Index the whole corpus from listing pages only (no detail calls).
 
-    Enumerates *per document type* (offsets stay small and fast — the site is
-    slow to serve deep offsets of the unfiltered 66k listing) and checkpoints
-    the manifest to disk after every type, so partial progress survives a
-    cancelled/timed-out job.
+    Enumerates the *unfiltered* listing when no explicit types are given —
+    the site's ``document_type`` filter is unreliable for some buckets
+    (e.g. رأی is server-capped at 357 of 15,317), while the unfiltered
+    listing serves all 66,864 docs including deep offsets. Explicit
+    ``--types`` still enumerate per type. Checkpoints the manifest after
+    every chunk, so partial progress survives a cancelled/timed-out job.
     """
-    target_types: list[str | None] = explicit_types if explicit_types else list(DOCUMENT_TYPES)
+    target_types: list[str | None] = explicit_types if explicit_types else [None]
     manifest: list[dict] = []
     seen_ids: set[str] = set()
     now_iso = utcnow_iso()
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
 
-    print("enumerating listing (per نوع سند) ...", flush=True)
+    print("enumerating listing ...", flush=True)
     t0 = time.time()
     with out_path.open("a", encoding="utf-8") as out_fh:
         for doc_type in target_types:
@@ -252,33 +254,36 @@ def crawl_listing_only(
                 s_start, s_end = shard_range(total, args.shard, args.shard_count)
             if s_end <= s_start:
                 continue
-            t1 = time.time()
-            items = fetch_listing_parallel(api, doc_type, s_start, s_end, workers=args.workers)
-            new = 0
-            for item in items:
-                if item["id"] in seen_ids:
-                    continue
-                seen_ids.add(item["id"])
-                rec = build_record(item, item, fetched_at=now_iso)
-                out_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                entry = manifest_entry(rec)
-                entry["has_full_text"] = False
-                manifest.append(entry)
-                new += 1
-            out_fh.flush()
-            # checkpoint after every type so a cancelled job keeps progress
-            manifest_path.write_text(
-                json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
-            )
-            expected = s_end - s_start
-            gap_note = ""
-            if new < expected:
-                gap_note = f"  ⚠️ GAP: {expected - new} docs skipped (site errors) — rerun to fill"
-            print(
-                f"  [{doc_type or 'ALL'}] indexed {new}/{expected} docs "
-                f"(range {s_start}:{s_end}) in {time.time() - t1:.1f}s{gap_note}",
-                flush=True,
-            )
+            # chunked so the manifest checkpoints periodically on huge ranges
+            for c_start in range(s_start, s_end, 2000):
+                c_end = min(c_start + 2000, s_end)
+                t1 = time.time()
+                items = fetch_listing_parallel(api, doc_type, c_start, c_end, workers=args.workers)
+                new = 0
+                for item in items:
+                    if item["id"] in seen_ids:
+                        continue
+                    seen_ids.add(item["id"])
+                    rec = build_record(item, item, fetched_at=now_iso)
+                    out_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    entry = manifest_entry(rec)
+                    entry["has_full_text"] = False
+                    manifest.append(entry)
+                    new += 1
+                out_fh.flush()
+                # checkpoint after every chunk so a cancelled job keeps progress
+                manifest_path.write_text(
+                    json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
+                )
+                expected = c_end - c_start
+                gap_note = ""
+                if new < expected:
+                    gap_note = f"  ⚠️ GAP: {expected - new} docs skipped (site errors) — rerun to fill"
+                print(
+                    f"  [{doc_type or 'ALL'}] indexed {new}/{expected} docs "
+                    f"(range {c_start}:{c_end}) in {time.time() - t1:.1f}s{gap_note}",
+                    flush=True,
+                )
 
     print(
         f"listing-only done: {len(manifest)} indexed "
@@ -319,7 +324,10 @@ def crawl(args) -> int:
             print(f"warning: could not fetch counts_by_type: {exc}", flush=True)
 
     explicit_types = [t.strip() for t in (args.types or "").split(",") if t.strip()]
-    types: list[str | None] = explicit_types if explicit_types else list(DOCUMENT_TYPES)
+    # Unfiltered enumeration is the only *complete* one: the site's
+    # document_type filter is unreliable for some buckets (رأی, سایر),
+    # while the unfiltered listing serves the full corpus incl. deep offsets.
+    types: list[str | None] = explicit_types if explicit_types else [None]
 
     listing_only = getattr(args, "listing_only", False)
     state = load_state(state_path)
