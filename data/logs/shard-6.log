@@ -1,0 +1,10 @@
+resume: 353 ids already crawled
+enumerating listing (per نوع سند) ...
+  [قانون] indexed 247/247 docs (range 1477:1724) in 28.4s
+  [مقرره] indexed 1959/1959 docs (range 11753:13712) in 309.8s
+  [رأی] indexed 51/51 docs (range 306:357) in 18.4s
+  [رویه قضایی] indexed 3631/3631 docs (range 21782:25413) in 723.2s
+  [نشست قضائی] indexed 1076/1076 docs (range 6456:7532) in 158.9s
+  [نظر] indexed 401/401 docs (range 2404:2805) in 67.2s
+  [سایر] indexed 25/25 docs (range 145:170) in 23.4s
+listing-only done: 7390 indexed (1480.2s enumerate), 100 HTTP requests in 1480.2s

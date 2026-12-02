@@ -1,0 +1,11 @@
+resume: 353 ids already crawled
+enumerating listing (per نوع سند) ...
+  !! total_count(قانون) attempt 1/4 failed: HttpError: request failed for https://datta.ir/api/ui/documents?limit=1&offset=0&document_type=%D9%82%D8%A7%D9%86%D9%88%D9%86: The read operation timed out (retry in 5s)
+  [قانون] indexed 246/246 docs (range 492:738) in 291.0s
+  [مقرره] indexed 1959/1959 docs (range 3917:5876) in 637.6s
+  [رأی] indexed 51/51 docs (range 102:153) in 13.5s
+  [رویه قضایی] indexed 3631/3631 docs (range 7260:10891) in 185.5s
+  [نشست قضائی] indexed 1076/1076 docs (range 2152:3228) in 29.0s
+  [نظر] indexed 401/401 docs (range 801:1202) in 13.5s
+  [سایر] indexed 24/24 docs (range 48:72) in 3.4s
+listing-only done: 7388 indexed (1737.6s enumerate), 107 HTTP requests in 1737.7s
