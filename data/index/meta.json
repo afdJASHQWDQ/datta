@@ -1,5 +1,5 @@
 {
-  "total": 51713,
+  "total": 66864,
   "full_text_crawled": 353,
   "local_viewer_docs": 350,
   "parts": [
@@ -8,6 +8,7 @@
     "part-02.json",
     "part-03.json",
     "part-04.json",
-    "part-05.json"
+    "part-05.json",
+    "part-06.json"
   ]
 }

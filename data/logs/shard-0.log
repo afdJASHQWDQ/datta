@@ -1,12 +1,8 @@
 resume: 353 ids already crawled
-enumerating listing (per نوع سند) ...
-  [قانون] indexed 246/246 docs (range 0:246) in 77.1s
-  !! total_count(مقرره) attempt 1/4 failed: HttpError: request failed for https://datta.ir/api/ui/documents?limit=1&offset=0&document_type=%D9%85%D9%82%D8%B1%D8%B1%D9%87: The read operation timed out (retry in 5s)
-  [مقرره] indexed 1958/1958 docs (range 0:1958) in 244.8s
-  [رأی] indexed 51/51 docs (range 0:51) in 15.7s
-  !! listing page type=رویه قضایی offset=500 limit=100 failed: HttpError: request failed for https://datta.ir/api/ui/documents?limit=100&offset=500&document_type=%D8%B1%D9%88%DB%8C%D9%87+%D9%82%D8%B6%D8%A7%DB%8C%DB%8C: The read operation timed out
-  [رویه قضایی] indexed 3630/3630 docs (range 0:3630) in 843.5s
-  [نشست قضائی] indexed 1076/1076 docs (range 0:1076) in 45.6s
-  [نظر] indexed 400/400 docs (range 0:400) in 20.6s
-  [سایر] indexed 24/24 docs (range 0:24) in 6.7s
-listing-only done: 7385 indexed (1589.7s enumerate), 106 HTTP requests in 1609.0s
+enumerating listing ...
+  [ALL] indexed 2000/2000 docs (range 0:2000) in 237.8s
+  [ALL] indexed 2000/2000 docs (range 2000:4000) in 292.3s
+  [ALL] indexed 2000/2000 docs (range 4000:6000) in 377.3s
+  [ALL] indexed 2000/2000 docs (range 6000:8000) in 353.6s
+  [ALL] indexed 1552/1552 docs (range 8000:9552) in 347.4s
+listing-only done: 9552 indexed (1608.6s enumerate), 100 HTTP requests in 1610.2s
