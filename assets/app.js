@@ -24,6 +24,7 @@
 
   const TYPE_ORDER = ["قانون", "مقرره", "رویه قضایی", "رأی", "نشست قضائی", "نظر", "سایر"];
   const faNum = new Intl.NumberFormat("fa-IR");
+  const faCollator = new Intl.Collator("fa");
 
   const state = {
     docs: [],
@@ -149,16 +150,34 @@
   // ------------------------------------------------------------------
   async function loadData() {
     try {
-      const [manifestRes, countsRes, healthRes] = await Promise.all([
-        fetch("./data/manifest.json", { cache: "no-cache" }),
+      const [metaRes, countsRes, healthRes] = await Promise.all([
+        fetch("./data/index/meta.json", { cache: "no-cache" }).catch(() => null),
         fetch("./data/counts.json", { cache: "no-cache" }).catch(() => null),
         fetch("./api/health", { cache: "no-cache" }).catch(() => null),
       ]);
 
-      if (!manifestRes.ok) {
-        throw new Error(`HTTP ${manifestRes.status}`);
+      let rawDocs = [];
+      if (metaRes && metaRes.ok) {
+        const meta = await metaRes.json();
+        const parts = meta.parts || [];
+        const loadingP = el("loadingState").querySelector("p");
+        if (loadingP && meta.total) {
+          loadingP.textContent = `در حال بارگذاری فهرست ${fmtNum(meta.total)} سند کرال‌شده...`;
+        }
+        const chunks = await Promise.all(
+          parts.map((p) => fetch(`./data/index/${encodeURIComponent(p)}`, { cache: "no-cache" }).then((r) => r.json()))
+        );
+        for (const ch of chunks) {
+          for (let i = 0; i < ch.length; i++) rawDocs.push(ch[i]);
+        }
+      } else {
+        const manifestRes = await fetch("./data/manifest.json", { cache: "no-cache" });
+        if (!manifestRes.ok) {
+          throw new Error(`HTTP ${manifestRes.status}`);
+        }
+        rawDocs = await manifestRes.json();
       }
-      const rawDocs = await manifestRes.json();
+
       state.docs = rawDocs.map((d) => {
         const topics = getDocTopics(d);
         const safeId = d.safe_id || String(d.id || "").replace(/[/:]/g, "_");
@@ -216,7 +235,9 @@
   // ------------------------------------------------------------------
   function renderKPIs() {
     const totalCrawled = state.docs.length;
-    const fullTextCount = state.docs.filter((d) => d.has_full_text !== false).length;
+    const fullTextCount = state.docs.filter((d) =>
+      d.has_local_doc !== undefined ? d.has_local_doc : d.has_full_text !== false
+    ).length;
     const totalArticles = state.docs.reduce((acc, d) => acc + (Number(d.article_count) || 0), 0);
     const avgArticles = totalCrawled ? Math.round(totalArticles / totalCrawled) : 0;
 
@@ -435,7 +456,10 @@
       if (state.selectedSubtype && doc.document_subtype !== state.selectedSubtype) return false;
       if (state.selectedTopic && !doc._topics.includes(state.selectedTopic)) return false;
       if (state.selectedAuthority && doc.approval_authority !== state.selectedAuthority) return false;
-      if (state.onlyFullText && doc.has_full_text === false) return false;
+      if (state.onlyFullText) {
+        const hasLocal = doc.has_local_doc !== undefined ? doc.has_local_doc : doc.has_full_text !== false;
+        if (!hasLocal) return false;
+      }
 
       if (terms.length) {
         if (state.searchMode === "fulltext" && state.fulltextHits) {
@@ -453,12 +477,15 @@
         case "articles_desc":
           return (Number(b.article_count) || 0) - (Number(a.article_count) || 0);
         case "title_asc":
-          return (a.title || "").localeCompare(b.title || "", "fa");
+          return faCollator.compare(a.title || "", b.title || "");
         case "type_asc":
-          return (a.type || "").localeCompare(b.type || "", "fa") || (a.title || "").localeCompare(b.title || "", "fa");
+          return faCollator.compare(a.type || "", b.type || "") || faCollator.compare(a.title || "", b.title || "");
         case "approved_desc":
-        default:
-          return String(b.approved_at || "").localeCompare(String(a.approved_at || ""));
+        default: {
+          const da = a.approved_at || "";
+          const db = b.approved_at || "";
+          return db > da ? 1 : db < da ? -1 : 0;
+        }
       }
     });
 
