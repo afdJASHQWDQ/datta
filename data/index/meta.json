@@ -1,7 +1,7 @@
 {
   "total": 66864,
-  "full_text_crawled": 353,
-  "local_viewer_docs": 350,
+  "full_text_crawled": 66864,
+  "local_viewer_docs": 3820,
   "parts": [
     "part-00.json",
     "part-01.json",

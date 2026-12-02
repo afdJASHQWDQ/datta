@@ -1,8 +1,44 @@
 resume: 353 ids already crawled
 enumerating listing ...
-  [ALL] indexed 2000/2000 docs (range 0:2000) in 237.8s
-  [ALL] indexed 2000/2000 docs (range 2000:4000) in 292.3s
-  [ALL] indexed 2000/2000 docs (range 4000:6000) in 377.3s
-  [ALL] indexed 2000/2000 docs (range 6000:8000) in 353.6s
-  [ALL] indexed 1552/1552 docs (range 8000:9552) in 347.4s
-listing-only done: 9552 indexed (1608.6s enumerate), 100 HTTP requests in 1610.2s
+  type=ALL total=66864 shard range=[0,9552)
+listing: 9552 docs in shard (1516.3s)
+to fetch: 9518 (skipped 34 up-to-date)
+  250/9518 processed (250 ok, 0 err, 358 reqs, 1704s)
+  500/9518 processed (500 ok, 0 err, 608 reqs, 1881s)
+  750/9518 processed (750 ok, 0 err, 858 reqs, 2056s)
+  1000/9518 processed (1000 ok, 0 err, 1108 reqs, 2231s)
+  1250/9518 processed (1250 ok, 0 err, 1359 reqs, 2445s)
+  1500/9518 processed (1500 ok, 0 err, 1609 reqs, 2623s)
+  1750/9518 processed (1750 ok, 0 err, 1859 reqs, 2798s)
+  2000/9518 processed (2000 ok, 0 err, 2109 reqs, 2973s)
+  2250/9518 processed (2250 ok, 0 err, 2359 reqs, 3148s)
+  2500/9518 processed (2500 ok, 0 err, 2609 reqs, 3323s)
+  2750/9518 processed (2750 ok, 0 err, 2859 reqs, 3498s)
+  3000/9518 processed (3000 ok, 0 err, 3109 reqs, 3673s)
+  3250/9518 processed (3250 ok, 0 err, 3359 reqs, 3848s)
+  3500/9518 processed (3500 ok, 0 err, 3609 reqs, 4023s)
+  3750/9518 processed (3750 ok, 0 err, 3859 reqs, 4200s)
+  4000/9518 processed (4000 ok, 0 err, 4109 reqs, 4375s)
+  4250/9518 processed (4250 ok, 0 err, 4360 reqs, 4561s)
+  4500/9518 processed (4500 ok, 0 err, 4610 reqs, 4736s)
+  4750/9518 processed (4750 ok, 0 err, 4860 reqs, 4911s)
+  5000/9518 processed (5000 ok, 0 err, 5110 reqs, 5086s)
+  5250/9518 processed (5250 ok, 0 err, 5360 reqs, 5261s)
+  5500/9518 processed (5500 ok, 0 err, 5611 reqs, 5439s)
+  5750/9518 processed (5750 ok, 0 err, 5861 reqs, 5614s)
+  6000/9518 processed (6000 ok, 0 err, 6111 reqs, 5789s)
+  6250/9518 processed (6250 ok, 0 err, 6361 reqs, 5964s)
+  6500/9518 processed (6500 ok, 0 err, 6612 reqs, 6140s)
+  6750/9518 processed (6750 ok, 0 err, 6862 reqs, 6315s)
+  7000/9518 processed (7000 ok, 0 err, 7112 reqs, 6490s)
+  7250/9518 processed (7250 ok, 0 err, 7363 reqs, 6726s)
+  7500/9518 processed (7500 ok, 0 err, 7613 reqs, 6901s)
+  7750/9518 processed (7750 ok, 0 err, 7863 reqs, 7076s)
+  8000/9518 processed (8000 ok, 0 err, 8113 reqs, 7251s)
+  8250/9518 processed (8250 ok, 0 err, 8363 reqs, 7426s)
+  8500/9518 processed (8500 ok, 0 err, 8613 reqs, 7601s)
+  8750/9518 processed (8750 ok, 0 err, 8863 reqs, 7776s)
+  9000/9518 processed (9000 ok, 0 err, 9113 reqs, 7960s)
+  9250/9518 processed (9250 ok, 0 err, 9363 reqs, 8135s)
+  9500/9518 processed (9500 ok, 0 err, 9613 reqs, 8356s)
+done: 9518 fetched, 0 failed, 34 skipped, 9628 HTTP requests in 8369.6s

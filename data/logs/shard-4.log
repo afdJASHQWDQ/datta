@@ -1,8 +1,48 @@
 resume: 353 ids already crawled
 enumerating listing ...
-  [ALL] indexed 2000/2000 docs (range 38208:40208) in 547.7s
-  [ALL] indexed 2000/2000 docs (range 40208:42208) in 670.8s
-  [ALL] indexed 2000/2000 docs (range 42208:44208) in 605.1s
-  [ALL] indexed 2000/2000 docs (range 44208:46208) in 300.2s
-  [ALL] indexed 1552/1552 docs (range 46208:47760) in 172.3s
-listing-only done: 9552 indexed (2297.8s enumerate), 115 HTTP requests in 2297.8s
+  type=ALL total=66864 shard range=[38208,47760)
+  !! listing page type=None offset=38208 limit=100 failed: HttpError: request failed for https://datta.ir/api/ui/documents?limit=100&offset=38208: The read operation timed out
+  !! listing page type=None offset=39308 limit=100 failed: HttpError: request failed for https://datta.ir/api/ui/documents?limit=100&offset=39308: The read operation timed out
+  !! listing page type=None offset=39708 limit=100 failed: HttpError: request failed for https://datta.ir/api/ui/documents?limit=100&offset=39708: The read operation timed out
+  !! listing page type=None offset=39908 limit=100 failed: HttpError: request failed for https://datta.ir/api/ui/documents?limit=100&offset=39908: The read operation timed out
+listing: 9552 docs in shard (3094.4s)
+to fetch: 9535 (skipped 17 up-to-date)
+  250/9535 processed (250 ok, 0 err, 450 reqs, 3269s)
+  500/9535 processed (500 ok, 0 err, 700 reqs, 3444s)
+  750/9535 processed (750 ok, 0 err, 950 reqs, 3619s)
+  1000/9535 processed (1000 ok, 0 err, 1200 reqs, 3794s)
+  1250/9535 processed (1250 ok, 0 err, 1450 reqs, 3969s)
+  1500/9535 processed (1500 ok, 0 err, 1700 reqs, 4146s)
+  1750/9535 processed (1750 ok, 0 err, 1950 reqs, 4321s)
+  2000/9535 processed (2000 ok, 0 err, 2200 reqs, 4497s)
+  2250/9535 processed (2250 ok, 0 err, 2451 reqs, 4672s)
+  2500/9535 processed (2500 ok, 0 err, 2701 reqs, 4847s)
+  2750/9535 processed (2750 ok, 0 err, 2952 reqs, 5023s)
+  3000/9535 processed (3000 ok, 0 err, 3202 reqs, 5198s)
+  3250/9535 processed (3250 ok, 0 err, 3453 reqs, 5374s)
+  3500/9535 processed (3500 ok, 0 err, 3703 reqs, 5549s)
+  3750/9535 processed (3750 ok, 0 err, 3953 reqs, 5724s)
+  4000/9535 processed (4000 ok, 0 err, 4203 reqs, 5899s)
+  4250/9535 processed (4250 ok, 0 err, 4453 reqs, 6074s)
+  4500/9535 processed (4500 ok, 0 err, 4705 reqs, 6250s)
+  4750/9535 processed (4750 ok, 0 err, 4955 reqs, 6425s)
+  5000/9535 processed (5000 ok, 0 err, 5205 reqs, 6662s)
+  5250/9535 processed (5250 ok, 0 err, 5455 reqs, 6837s)
+  5500/9535 processed (5500 ok, 0 err, 5705 reqs, 7012s)
+  5750/9535 processed (5750 ok, 0 err, 5955 reqs, 7187s)
+  6000/9535 processed (6000 ok, 0 err, 6205 reqs, 7362s)
+  6250/9535 processed (6250 ok, 0 err, 6456 reqs, 7538s)
+  6500/9535 processed (6500 ok, 0 err, 6707 reqs, 7714s)
+  6750/9535 processed (6750 ok, 0 err, 6957 reqs, 7890s)
+  7000/9535 processed (7000 ok, 0 err, 7207 reqs, 8065s)
+  7250/9535 processed (7250 ok, 0 err, 7457 reqs, 8272s)
+  7500/9535 processed (7500 ok, 0 err, 7707 reqs, 8574s)
+  7750/9535 processed (7750 ok, 0 err, 7957 reqs, 8748s)
+  8000/9535 processed (8000 ok, 0 err, 8207 reqs, 8923s)
+  8250/9535 processed (8250 ok, 0 err, 8457 reqs, 9099s)
+  8500/9535 processed (8500 ok, 0 err, 8707 reqs, 9273s)
+  8750/9535 processed (8750 ok, 0 err, 8957 reqs, 9449s)
+  9000/9535 processed (9000 ok, 0 err, 9207 reqs, 9623s)
+  9250/9535 processed (9250 ok, 0 err, 9457 reqs, 9798s)
+  9500/9535 processed (9500 ok, 0 err, 9707 reqs, 9974s)
+done: 9535 fetched, 0 failed, 17 skipped, 9739 HTTP requests in 9998.1s
