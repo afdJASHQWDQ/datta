@@ -1,25 +1,15 @@
 #!/usr/bin/env python3
 """Crawl datta.ir and write every document (metadata + full text) to disk.
 
-Usage examples
---------------
-Crawl everything (all types, all shards on one machine)::
-
-    python -m crawler.crawl --out data/shards/all.jsonl
-
-Crawl only laws, with 4 workers::
-
-    python -m crawler.crawl --types قانون --workers 4 --out data/laws.jsonl
-
-Crawl a balanced multi-type batch (e.g. 45 docs of every نوع سند) and emit
-compact per-document JSONs for the web viewer::
-
-    python -m crawler.crawl --limit-per-type 45 --sample-spread --docs-dir data/docs
-
-Shard the work across N machines (used by the GitHub Actions workflow);
-shard *i* handles listing offsets ``[i*total/N, (i+1)*total/N)``::
-
-    python -m crawler.crawl --shard 3 --shard-count 8 --out data/shards/shard-3.jsonl
+Modes
+-----
+1. Full crawl (default): enumerates listing + fetches full article text for
+   every document via ``GET /api/ui/documents/<id>`` (incremental/resumable).
+2. ``--listing-only``: enumerates the entire listing (metadata, نوع سند,
+   زیرنوع, موضوعات, dates, status, article counts) in parallel without detail
+   calls — indexes all ~66,864 documents in ~1–2 minutes.
+3. ``--limit-per-type N``: balanced multi-type batch of N full-text documents
+   per نوع سند.
 """
 from __future__ import annotations
 
@@ -27,14 +17,14 @@ import argparse
 import json
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from pathlib import Path
 
 from .api import DOCUMENT_TYPES, DattaAPI
 from .client import HttpClient, HttpError
 from .records import build_record, manifest_entry, safe_doc_id, utcnow_iso, viewer_doc_payload
 
-PAGE_SIZE = 100  # listing page size (the API accepts at least 100)
+PAGE_SIZE = 100  # listing page size supported by /api/ui/documents
 
 
 # ----------------------------------------------------------------------
@@ -81,7 +71,7 @@ def shard_range(total: int, shard: int, shard_count: int) -> tuple[int, int]:
 
 
 def iter_listing(api: DattaAPI, document_type: str | None, start: int, end: int):
-    """Yield listing items for offsets ``[start, end)`` of one listing."""
+    """Yield listing items sequentially for offsets ``[start, end)``."""
     offset = start
     while offset < end:
         page = api.list_documents(
@@ -96,9 +86,43 @@ def iter_listing(api: DattaAPI, document_type: str | None, start: int, end: int)
         offset += len(docs)
 
 
+def fetch_listing_parallel(
+    api: DattaAPI,
+    document_type: str | None,
+    start: int,
+    end: int,
+    workers: int = 4,
+) -> list[dict]:
+    """Fetch listing offsets ``[start, end)`` concurrently across *workers*."""
+    if end <= start:
+        return []
+    spans = [
+        (off, min(PAGE_SIZE, end - off))
+        for off in range(start, end, PAGE_SIZE)
+    ]
+    if workers <= 1 or len(spans) <= 2:
+        return list(iter_listing(api, document_type, start, end))
+
+    pages: dict[int, list[dict]] = {}
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futs = {
+            pool.submit(api.list_documents, document_type, lim, off): off
+            for off, lim in spans
+        }
+        for fut in as_completed(futs):
+            off = futs[fut]
+            page = fut.result()
+            pages[off] = page.get("documents") or []
+
+    out: list[dict] = []
+    for off in sorted(pages):
+        out.extend(pages[off])
+    return out
+
+
 def sample_type_listing(
     api: DattaAPI,
-     doc_type: str,
+    doc_type: str,
     per_type: int,
     spread: bool,
 ) -> list[dict]:
@@ -110,8 +134,6 @@ def sample_type_listing(
     if not spread or total <= target * 2:
         return list(iter_listing(api, doc_type, 0, target))
 
-    # Sample across 3 evenly-spaced slices (front, middle, tail) so the
-    # crawled batch spans different subjects, authorities, and eras.
     slices = 3
     base_chunk = target // slices
     remainder = target % slices
@@ -127,7 +149,13 @@ def sample_type_listing(
     return list(seen.values())[:target]
 
 
-def collect_work_items(api: DattaAPI, types: list[str | None], shard: int, shard_count: int):
+def collect_work_items(
+    api: DattaAPI,
+    types: list[str | None],
+    shard: int,
+    shard_count: int,
+    workers: int = 4,
+):
     """Return ``(listing_items, total_in_shard)`` for this shard."""
     items: list[dict] = []
     total_in_shard = 0
@@ -137,7 +165,7 @@ def collect_work_items(api: DattaAPI, types: list[str | None], shard: int, shard
         if end <= start:
             continue
         print(f"  type={doc_type or 'ALL'} total={total} shard range=[{start},{end})", flush=True)
-        items.extend(iter_listing(api, doc_type, start, end))
+        items.extend(fetch_listing_parallel(api, doc_type, start, end, workers=workers))
         total_in_shard += end - start
     return items, total_in_shard
 
@@ -146,6 +174,7 @@ def collect_work_items(api: DattaAPI, types: list[str | None], shard: int, shard
 # main crawl
 # ----------------------------------------------------------------------
 def crawl(args) -> int:
+    run_started = time.time()
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path = Path(args.manifest) if args.manifest else out_path.with_suffix(".manifest.json")
@@ -154,7 +183,7 @@ def crawl(args) -> int:
     client = HttpClient(delay=args.delay, timeout=args.timeout, retries=args.retries)
     api = DattaAPI(client)
 
-    if args.counts_out and args.shard == 0:
+    if getattr(args, "counts_out", None) and args.shard == 0:
         try:
             counts = api.counts_by_type()
             counts_payload = {
@@ -173,6 +202,7 @@ def crawl(args) -> int:
     explicit_types = [t.strip() for t in (args.types or "").split(",") if t.strip()]
     types: list[str | None] = explicit_types if explicit_types else [None]
 
+    listing_only = getattr(args, "listing_only", False)
     state = load_state(state_path)
     done_ids = set(state) | ids_in_jsonl(out_path)
     print(f"resume: {len(done_ids)} ids already crawled", flush=True)
@@ -184,28 +214,35 @@ def crawl(args) -> int:
 
     if limit_per_type is not None and limit_per_type > 0:
         target_types = explicit_types if explicit_types else list(DOCUMENT_TYPES)
-        # Partition per-type items across shards cleanly.
         listing = []
-        for doc_type in target_types:
-            if args.shard_count >= len(target_types):
-                # Assign types to shards round-robin first when shards >= types
-                pass
-            type_items = sample_type_listing(api, doc_type, limit_per_type, sample_spread)
-            s_start, s_end = shard_range(len(type_items), args.shard, args.shard_count)
-            if s_end > s_start:
-                print(
-                    f"  type={doc_type} sampled={len(type_items)} shard slice=[{s_start},{s_end})",
-                    flush=True,
-                )
-                listing.extend(type_items[s_start:s_end])
+        for idx, doc_type in enumerate(target_types):
+            # When shards == len(target_types), each shard owns its own type directly
+            if args.shard_count == len(target_types):
+                if idx != args.shard:
+                    continue
+                type_items = sample_type_listing(api, doc_type, limit_per_type, sample_spread)
+                print(f"  type={doc_type} sampled={len(type_items)} (owned by shard {args.shard})", flush=True)
+                listing.extend(type_items)
+            else:
+                type_items = sample_type_listing(api, doc_type, limit_per_type, sample_spread)
+                s_start, s_end = shard_range(len(type_items), args.shard, args.shard_count)
+                if s_end > s_start:
+                    print(f"  type={doc_type} sampled={len(type_items)} slice=[{s_start},{s_end})", flush=True)
+                    listing.extend(type_items[s_start:s_end])
         total_in_shard = len(listing)
     elif args.limit is not None:
         s_start, s_end = shard_range(args.limit, args.shard, args.shard_count)
         doc_type = explicit_types[0] if len(explicit_types) == 1 else None
-        listing = list(iter_listing(api, doc_type, s_start, s_end)) if s_end > s_start else []
+        listing = (
+            fetch_listing_parallel(api, doc_type, s_start, s_end, workers=args.workers)
+            if s_end > s_start
+            else []
+        )
         total_in_shard = len(listing)
     else:
-        listing, total_in_shard = collect_work_items(api, types, args.shard, args.shard_count)
+        listing, total_in_shard = collect_work_items(
+            api, types, args.shard, args.shard_count, workers=args.workers
+        )
     print(f"listing: {len(listing)} docs in shard ({time.time() - t0:.1f}s)", flush=True)
 
     # Deduplicate listing items while preserving order.
@@ -217,7 +254,27 @@ def crawl(args) -> int:
             deduped_listing.append(item)
     listing = deduped_listing
 
-    # Decide what still needs fetching.
+    # Fast path: --listing-only writes all metadata + topics immediately.
+    if listing_only:
+        manifest = []
+        now_iso = utcnow_iso()
+        with out_path.open("a", encoding="utf-8") as out_fh:
+            for item in listing:
+                rec = build_record(item, item, fetched_at=now_iso)
+                out_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                entry = manifest_entry(rec)
+                entry["has_full_text"] = False
+                manifest.append(entry)
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+        print(
+            f"listing-only done: {len(manifest)} indexed, "
+            f"{client.request_count} HTTP requests in {time.time() - run_started:.1f}s",
+            flush=True,
+        )
+        return 0
+
+    # Full detail crawl path: decide what still needs fetching.
     todo: list[dict] = []
     skipped = 0
     docs_dir = Path(args.docs_dir) if getattr(args, "docs_dir", None) else None
@@ -227,7 +284,6 @@ def crawl(args) -> int:
     for item in listing:
         doc_id = item["id"]
         if doc_id in done_ids and not args.refresh:
-            # Also re-fetch if --docs-dir is requested and this doc's viewer file is missing.
             doc_file_ok = True
             safe_name = f"{safe_doc_id(doc_id)}.json"
             if docs_dir and not ((docs_dir / safe_name).exists() or (Path("data/docs") / safe_name).exists()):
@@ -240,6 +296,7 @@ def crawl(args) -> int:
 
     manifest: list[dict] = []
     fetched = failed = 0
+    max_seconds = getattr(args, "max_seconds", None)
     per_doc_dir = out_path.parent / "documents" if args.per_doc else None
     if per_doc_dir:
         per_doc_dir.mkdir(parents=True, exist_ok=True)
@@ -248,45 +305,77 @@ def crawl(args) -> int:
         document = api.get_document(item["id"])
         return item, build_record(item, document)
 
+    timed_out = False
     with out_path.open("a", encoding="utf-8") as out_fh:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            futures = {pool.submit(fetch, item): item for item in todo}
-            for i, fut in enumerate(as_completed(futures), 1):
-                item = futures[fut]
-                try:
-                    _, record = fut.result()
-                except (HttpError, KeyError, ValueError) as exc:
-                    failed += 1
-                    print(f"  !! {item['id']}: {exc}", flush=True)
-                    continue
-                out_fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-                out_fh.flush()
-                safe = safe_doc_id(record["id"])
-                if per_doc_dir:
-                    (per_doc_dir / f"{safe}.json").write_text(
-                        json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8"
-                    )
-                if docs_dir:
-                    (docs_dir / f"{safe}.json").write_text(
-                        json.dumps(viewer_doc_payload(record), ensure_ascii=False),
-                        encoding="utf-8",
-                    )
-                state[record["id"]] = record.get("updatedAt")
-                manifest.append(manifest_entry(record))
-                fetched += 1
-                if i % 500 == 0:
-                    save_state(state_path, state)
-                    print(f"  {i}/{len(todo)} fetched, {failed} failed, {client.request_count} requests", flush=True)
+            it = iter(todo)
+            in_flight: dict = {}
+
+            def top_up() -> None:
+                while len(in_flight) < args.workers * 2:
+                    if max_seconds and (time.time() - run_started) >= max_seconds:
+                        return
+                    try:
+                        nxt = next(it)
+                    except StopIteration:
+                        return
+                    in_flight[pool.submit(fetch, nxt)] = nxt
+
+            top_up()
+            processed = 0
+            while in_flight:
+                done_set, _ = wait(in_flight.keys(), return_when=FIRST_COMPLETED)
+                for fut in done_set:
+                    item = in_flight.pop(fut)
+                    processed += 1
+                    try:
+                        _, record = fut.result()
+                    except (HttpError, KeyError, ValueError) as exc:
+                        failed += 1
+                        print(f"  !! {item['id']}: {exc}", flush=True)
+                        continue
+                    out_fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    out_fh.flush()
+                    safe = safe_doc_id(record["id"])
+                    if per_doc_dir:
+                        (per_doc_dir / f"{safe}.json").write_text(
+                            json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8"
+                        )
+                    if docs_dir:
+                        (docs_dir / f"{safe}.json").write_text(
+                            json.dumps(viewer_doc_payload(record), ensure_ascii=False),
+                            encoding="utf-8",
+                        )
+                    state[record["id"]] = record.get("updatedAt")
+                    manifest.append(manifest_entry(record))
+                    fetched += 1
+                    if processed % 250 == 0:
+                        save_state(state_path, state)
+                        print(
+                            f"  {processed}/{len(todo)} processed ({fetched} ok, {failed} err, "
+                            f"{client.request_count} reqs, {time.time() - run_started:.0f}s)",
+                            flush=True,
+                        )
+                if max_seconds and (time.time() - run_started) >= max_seconds:
+                    timed_out = True
+                else:
+                    top_up()
 
     save_state(state_path, state)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    if timed_out:
+        print(
+            f"checkpoint: reached --max-seconds={max_seconds}s cleanly after {fetched} fetched "
+            f"(remaining items will resume on next run)",
+            flush=True,
+        )
     print(
         f"done: {fetched} fetched, {failed} failed, {skipped} skipped, "
-        f"{client.request_count} HTTP requests in {time.time() - t0:.1f}s",
+        f"{client.request_count} HTTP requests in {time.time() - run_started:.1f}s",
         flush=True,
     )
-    return 0 if failed == 0 else 1
+    return 0 if (failed == 0 or fetched > 0 and timed_out) else 1
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -300,10 +389,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--limit", type=int, default=None, help="only crawl the first N listing entries (smoke test)")
     p.add_argument("--limit-per-type", type=int, default=None, help="crawl up to N documents of each نوع سند")
     p.add_argument("--sample-spread", action="store_true", help="when using --limit-per-type, sample across early/mid/late offsets")
+    p.add_argument("--listing-only", action="store_true", help="index all listing metadata + topics without fetching per-doc detail")
+    p.add_argument("--max-seconds", type=int, default=None, help="gracefully checkpoint and exit after N seconds")
     p.add_argument("--shard", type=int, default=0, help="this shard index (0-based)")
     p.add_argument("--shard-count", type=int, default=1, help="total number of shards")
     p.add_argument("--workers", type=int, default=4, help="parallel detail fetches")
-    p.add_argument("--delay", type=float, default=0.4, help="min seconds between HTTP requests")
+    p.add_argument("--delay", type=float, default=0.25, help="min seconds between HTTP requests")
     p.add_argument("--timeout", type=float, default=60.0, help="HTTP timeout in seconds")
     p.add_argument("--retries", type=int, default=4, help="retries per request")
     p.add_argument("--refresh", action="store_true", help="re-fetch even up-to-date documents")
