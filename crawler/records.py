@@ -58,7 +58,7 @@ def extract_topic_labels(record: dict, limit: int = 8) -> list[str]:
             if isinstance(t, str) and t.strip():
                 seen.setdefault(t.strip(), None)
 
-    add(record.get("subject"))
+    # Specific coded topics first (listing 'subject' is often a broad default bucket)
     for item in record.get("titleCodeItems") or []:
         add(item)
     for item in record.get("textCodeItemsTop") or []:
@@ -81,6 +81,9 @@ def extract_topic_labels(record: dict, limit: int = 8) -> list[str]:
             seen.setdefault(label, None)
             if len(seen) >= limit:
                 break
+
+    if len(seen) < limit:
+        add(record.get("subject"))
 
     return list(seen.keys())[:limit]
 
@@ -113,17 +116,29 @@ def build_record(listing_item: dict | None, document: dict, fetched_at: str | No
     record = dict(document)
     if listing_item:
         for key, value in listing_item.items():
-            # Listing metadata wins for scalar fields; never overwrite the
-            # article list (empty in listings, full in the detail payload).
+            # Never overwrite the article list (empty in listings, full in detail).
             if key == "articles":
                 continue
+            if key == "backend" and isinstance(value, dict) and isinstance(record.get("backend"), dict):
+                merged_backend = dict(value)
+                for bk, bv in record["backend"].items():
+                    if bv not in (None, "", [], {}):
+                        merged_backend[bk] = bv
+                    else:
+                        merged_backend.setdefault(bk, bv)
+                record["backend"] = merged_backend
+                continue
             record.setdefault(key, value)
-            if value not in (None, "", [], {}):
+            if value not in (None, "", [], {}) and record.get(key) in (None, "", [], {}):
                 record[key] = value
     record["url"] = document_url(document["id"])
     record["fetched_at"] = fetched_at or utcnow_iso()
-    record["topics"] = document.get("titleCodeItems") or []
-    record["text_topics_top"] = document.get("textCodeItemsTop") or []
+    record["topics"] = document.get("titleCodeItems") or listing_item.get("titleCodeItems") if listing_item else (document.get("titleCodeItems") or [])
+    record["text_topics_top"] = (
+        (document.get("textCodeItemsTop") or listing_item.get("textCodeItemsTop"))
+        if listing_item
+        else (document.get("textCodeItemsTop") or [])
+    )
     return record
 
 

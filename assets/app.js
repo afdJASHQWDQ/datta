@@ -24,6 +24,7 @@
     serverFullTextAvailable: false,
     fulltextHits: null, // Map<id, article_hits[]> when searchMode === 'fulltext' && query !== ''
     selectedType: "",
+    selectedSubtype: "",
     selectedTopic: "",
     selectedAuthority: "",
     onlyFullText: false,
@@ -103,8 +104,16 @@
         if (clean && !list.includes(clean)) list.push(clean);
       }
     };
-    add(doc.subject);
-    (doc.topics || []).forEach(add);
+    // Prefer specific topics over generic 'قراردادها' bucket when specific ones exist
+    (doc.topics || []).forEach((t) => {
+      const label = typeof t === "string" ? t.trim() : t && t.title ? String(t.title).trim() : "";
+      if (label && label !== "قراردادها") add(label);
+    });
+    if (!list.length && doc.subject) {
+      add(doc.subject);
+    } else if (doc.subject && doc.subject !== "قراردادها") {
+      add(doc.subject);
+    }
     return list;
   }
 
@@ -181,7 +190,7 @@
       }
 
       el("loadingState").classList.add("hidden");
-      populateAuthorityDropdown();
+      populateSubtypeAndAuthorityDropdowns();
       renderKPIs();
       renderTypeStrip();
       renderTopicsSidebar();
@@ -338,23 +347,43 @@
     });
   }
 
-  function populateAuthorityDropdown() {
-    const counts = new Map();
+  function populateSubtypeAndAuthorityDropdowns() {
+    const subCounts = new Map();
+    const authCounts = new Map();
     for (const d of state.docs) {
+      if (d.document_subtype) {
+        subCounts.set(d.document_subtype, (subCounts.get(d.document_subtype) || 0) + 1);
+      }
       if (d.approval_authority) {
-        counts.set(d.approval_authority, (counts.get(d.approval_authority) || 0) + 1);
+        authCounts.set(d.approval_authority, (authCounts.get(d.approval_authority) || 0) + 1);
       }
     }
-    const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
-    const sel = el("authoritySelect");
-    sel.innerHTML =
-      `<option value="">همه مراجع تصویب (${fmtNum(sorted.length)})</option>` +
-      sorted
+
+    const subSorted = Array.from(subCounts.entries()).sort((a, b) => b[1] - a[1]);
+    el("subtypeSelect").innerHTML =
+      `<option value="">همه زیرنوع‌ها (${fmtNum(subSorted.length)})</option>` +
+      subSorted
         .map(
-          ([auth, cnt]) =>
-            `<option value="${escapeHtml(auth)}">${escapeHtml(auth)} (${fmtNum(cnt)})</option>`
+          ([sub, cnt]) =>
+            `<option value="${escapeHtml(sub)}">${escapeHtml(sub)} (${fmtNum(cnt)})</option>`
         )
         .join("");
+
+    const authSorted = Array.from(authCounts.entries()).sort((a, b) => b[1] - a[1]);
+    const authWrap = el("authorityFilterWrap");
+    if (!authSorted.length) {
+      authWrap.classList.add("hidden");
+    } else {
+      authWrap.classList.remove("hidden");
+      el("authoritySelect").innerHTML =
+        `<option value="">همه مراجع تصویب (${fmtNum(authSorted.length)})</option>` +
+        authSorted
+          .map(
+            ([auth, cnt]) =>
+              `<option value="${escapeHtml(auth)}">${escapeHtml(auth)} (${fmtNum(cnt)})</option>`
+          )
+          .join("");
+    }
   }
 
   // ------------------------------------------------------------------
@@ -393,6 +422,7 @@
 
     const result = state.docs.filter((doc) => {
       if (state.selectedType && doc.type !== state.selectedType) return false;
+      if (state.selectedSubtype && doc.document_subtype !== state.selectedSubtype) return false;
       if (state.selectedTopic && !doc._topics.includes(state.selectedTopic)) return false;
       if (state.selectedAuthority && doc.approval_authority !== state.selectedAuthority) return false;
       if (state.onlyFullText && doc.has_full_text === false) return false;
@@ -435,6 +465,9 @@
     if (state.selectedType) {
       chips.push({ key: "type", label: `نوع سند: ${state.selectedType}` });
     }
+    if (state.selectedSubtype) {
+      chips.push({ key: "subtype", label: `زیرنوع: ${state.selectedSubtype}` });
+    }
     if (state.selectedTopic) {
       chips.push({ key: "topic", label: `موضوع: ${state.selectedTopic}` });
     }
@@ -457,6 +490,10 @@
       btn.addEventListener("click", () => {
         const k = btn.getAttribute("data-chip");
         if (k === "type") state.selectedType = "";
+        if (k === "subtype") {
+          state.selectedSubtype = "";
+          el("subtypeSelect").value = "";
+        }
         if (k === "topic") state.selectedTopic = "";
         if (k === "auth") {
           state.selectedAuthority = "";
@@ -914,6 +951,12 @@
       renderTopicsSidebar();
     });
 
+    el("subtypeSelect").addEventListener("change", (e) => {
+      state.selectedSubtype = e.target.value;
+      state.page = 1;
+      applyFilters();
+    });
+
     el("authoritySelect").addEventListener("change", (e) => {
       state.selectedAuthority = e.target.value;
       state.page = 1;
@@ -928,6 +971,7 @@
 
     const resetAll = () => {
       state.selectedType = "";
+      state.selectedSubtype = "";
       state.selectedTopic = "";
       state.selectedAuthority = "";
       state.onlyFullText = false;
@@ -938,6 +982,7 @@
       el("searchInput").value = "";
       el("clearSearchBtn").classList.add("hidden");
       el("topicSearchInput").value = "";
+      el("subtypeSelect").value = "";
       el("authoritySelect").value = "";
       el("onlyFullTextCheck").checked = false;
       renderTypeStrip();

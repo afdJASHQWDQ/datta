@@ -37,6 +37,8 @@ class TestRecords(unittest.TestCase):
         # empty articles, plus listing-only fields.
         item = {k: v for k, v in detail.items() if k != "articles"}
         item["articles"] = []
+        # Listing backend omits approval_authority; detail backend must win.
+        item["backend"] = {"document_subtype": "قانون", "document_type_family": "قانون"}
         item["document_type"] = "قانون"   # listing-only fields
         item["document_subtype"] = "قانون"
         item["recommendedScore"] = 83.0
