@@ -1,0 +1,140 @@
+[
+  {
+    "url": "https://datta.ir/",
+    "status": 200,
+    "final_url": "https://datta.ir/",
+    "headers": {
+      "Date": "Wed, 02 Dec 2026 09:26:24 GMT",
+      "Content-Type": "text/html; charset=utf-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "cache-control": "no-cache",
+      "server": "Liara"
+    },
+    "bytes": 52691,
+    "file": "00_4f43f748_https_datta.ir_"
+  },
+  {
+    "url": "https://datta.ir/library",
+    "status": 200,
+    "final_url": "https://datta.ir/library",
+    "headers": {
+      "Date": "Wed, 02 Dec 2026 09:26:26 GMT",
+      "Content-Type": "text/html; charset=utf-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "cache-control": "no-cache",
+      "server": "Liara"
+    },
+    "bytes": 27346,
+    "file": "01_232cb792_https_datta.ir_library"
+  },
+  {
+    "url": "https://datta.ir/library/12021850837713548188",
+    "status": 200,
+    "final_url": "https://datta.ir/library/12021850837713548188",
+    "headers": {
+      "Date": "Wed, 02 Dec 2026 09:26:44 GMT",
+      "Content-Type": "text/html; charset=utf-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "cache-control": "no-cache",
+      "server": "Liara"
+    },
+    "bytes": 1897217,
+    "file": "02_2a32f285_https_datta.ir_library_12021850837713548188"
+  },
+  {
+    "url": "https://datta.ir/library/neshast%3A313ef62a-f2e2-4a4f-c500-08d606441130",
+    "status": 200,
+    "final_url": "https://datta.ir/library/neshast%3A313ef62a-f2e2-4a4f-c500-08d606441130",
+    "headers": {
+      "Date": "Wed, 02 Dec 2026 09:26:50 GMT",
+      "Content-Type": "text/html; charset=utf-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "cache-control": "no-cache",
+      "server": "Liara"
+    },
+    "bytes": 80009,
+    "file": "03_08729df8_https_datta.ir_library_neshast_3A313ef62a-f2e2-4a4f-c500-08d606441130"
+  },
+  {
+    "url": "https://datta.ir/library/10444344590630024339/article/55176",
+    "status": 200,
+    "final_url": "https://datta.ir/library/10444344590630024339/article/55176",
+    "headers": {
+      "Date": "Wed, 02 Dec 2026 09:26:53 GMT",
+      "Content-Type": "text/html; charset=utf-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "cache-control": "no-cache",
+      "server": "Liara"
+    },
+    "bytes": 32651,
+    "file": "04_563149f3_https_datta.ir_library_10444344590630024339_article_55176"
+  },
+  {
+    "url": "https://datta.ir/library/4687546238878663724",
+    "status": null,
+    "error": "TimeoutError('The read operation timed out')",
+    "file": "05_33806ef9_https_datta.ir_library_4687546238878663724"
+  },
+  {
+    "url": "https://datta.ir/library/12813502521337657905",
+    "status": null,
+    "error": "TimeoutError('The read operation timed out')",
+    "file": "06_757bb16c_https_datta.ir_library_12813502521337657905"
+  },
+  {
+    "url": "https://datta.ir/maghzafzar",
+    "status": 200,
+    "final_url": "https://datta.ir/maghzafzar",
+    "headers": {
+      "Date": "Wed, 02 Dec 2026 09:28:18 GMT",
+      "Content-Type": "text/html; charset=utf-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "cache-control": "no-cache",
+      "server": "Liara"
+    },
+    "bytes": 87756,
+    "file": "07_5f309163_https_datta.ir_maghzafzar"
+  },
+  {
+    "url": "https://datta.ir/maghzafzar/fanoos",
+    "status": 200,
+    "final_url": "https://datta.ir/maghzafzar/fanoos",
+    "headers": {
+      "Date": "Wed, 02 Dec 2026 09:28:20 GMT",
+      "Content-Type": "text/html; charset=utf-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "cache-control": "no-cache",
+      "server": "Liara"
+    },
+    "bytes": 43473,
+    "file": "08_cb0e1579_https_datta.ir_maghzafzar_fanoos"
+  },
+  {
+    "url": "https://datta.ir/robots.txt",
+    "status": 200,
+    "final_url": "https://datta.ir/robots.txt",
+    "headers": {
+      "Date": "Wed, 02 Dec 2026 09:28:22 GMT",
+      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Length": "3164",
+      "Connection": "close",
+      "cache-control": "public, max-age=3600",
+      "server": "Liara"
+    },
+    "bytes": 3164,
+    "file": "09_ab47ea33_https_datta.ir_robots.txt"
+  },
+  {
+    "url": "https://datta.ir/sitemap.xml",
+    "status": null,
+    "error": "TimeoutError('The read operation timed out')",
+    "file": "10_85c6b5aa_https_datta.ir_sitemap.xml"
+  }
+]
