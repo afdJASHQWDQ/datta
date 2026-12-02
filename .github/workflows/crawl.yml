@@ -1,11 +1,8 @@
 name: Crawl datta.ir
 
 # Crawls the datta.ir document library (نوع سند + موضوعات + full text)
-# via the site's own JSON API and stores the result as JSONL artifacts.
-#
-# * Manual:  Actions → "Crawl datta.ir" → Run workflow
-#            (inputs let you pick types, shard count, or a small smoke test)
-# * Scheduled: every Monday 03:00 UTC — incremental (only new/changed docs)
+# via the site's own JSON API, stores full JSONL shards as artifacts, and
+# updates data/manifest.json + data/counts.json + data/docs/*.json for the UI.
 
 on:
   workflow_dispatch:
@@ -19,7 +16,7 @@ on:
         description: "Number of parallel shards"
         required: false
         type: number
-        default: 8
+        default: 7
       workers:
         description: "Parallel fetches per shard"
         required: false
@@ -29,12 +26,22 @@ on:
         description: "Min seconds between HTTP requests"
         required: false
         type: number
-        default: 0.4
+        default: 0.35
       limit:
         description: "Smoke test: only crawl the first N listing entries (0 = off)"
         required: false
         type: number
         default: 0
+      limit_per_type:
+        description: "Crawl up to N documents of EACH نوع سند (0 = off)"
+        required: false
+        type: number
+        default: 0
+      sample_spread:
+        description: "When limit_per_type > 0, sample across early/mid/late offsets"
+        required: false
+        type: boolean
+        default: true
       refresh:
         description: "Re-fetch even up-to-date documents"
         required: false
@@ -44,7 +51,7 @@ on:
     - cron: "0 3 * * 1" # Mondays 03:00 UTC
 
 permissions:
-  contents: write # the collect job commits data/manifest.json + resume state
+  contents: write
 
 concurrency:
   group: crawl-${{ github.ref }}
@@ -58,7 +65,7 @@ jobs:
     steps:
       - id: shards
         env:
-          SHARD_COUNT: ${{ inputs.shard_count || 8 }}
+          SHARD_COUNT: ${{ inputs.shard_count || 7 }}
         run: |
           python3 -c "import json,os; n=int(os.environ['SHARD_COUNT']); print(json.dumps(list(range(n))))" \
             > /tmp/shards.json
@@ -76,11 +83,13 @@ jobs:
         shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
     env:
       SHARD: ${{ matrix.shard }}
-      SHARD_COUNT: ${{ inputs.shard_count || 8 }}
+      SHARD_COUNT: ${{ inputs.shard_count || 7 }}
       TYPES: ${{ inputs.types }}
       WORKERS: ${{ inputs.workers || 4 }}
-      DELAY: ${{ inputs.delay || 0.4 }}
+      DELAY: ${{ inputs.delay || 0.35 }}
       LIMIT: ${{ inputs.limit || 0 }}
+      LIMIT_PER_TYPE: ${{ inputs.limit_per_type || 0 }}
+      SAMPLE_SPREAD: ${{ inputs.sample_spread }}
       REFRESH: ${{ inputs.refresh || false }}
     steps:
       - uses: actions/checkout@v4
@@ -90,9 +99,7 @@ jobs:
 
       - name: Crawl shard ${{ matrix.shard }}
         run: |
-          # Seed this shard's resume state from the merged state committed
-          # by the previous run (incremental crawls).
-          mkdir -p data/state
+          mkdir -p data/state data/docs_new
           if [ ! -f "data/state/shard-${SHARD}.json" ] && [ -f data/state.json ]; then
             cp data/state.json "data/state/shard-${SHARD}.json"
           fi
@@ -100,9 +107,13 @@ jobs:
                 --workers "$WORKERS" --delay "$DELAY"
                 --out "data/shards/shard-${SHARD}.jsonl"
                 --manifest "data/shards/shard-${SHARD}.manifest.json"
-                --state "data/state/shard-${SHARD}.json")
+                --state "data/state/shard-${SHARD}.json"
+                --docs-dir "data/docs_new"
+                --counts-out "data/counts_new.json")
           [ -n "$TYPES" ] && args+=(--types "$TYPES")
-          [ "$LIMIT" != "0" ] && args+=(--limit "$LIMIT")
+          [ "$LIMIT" != "0" ] && [ -n "$LIMIT" ] && args+=(--limit "$LIMIT")
+          [ "$LIMIT_PER_TYPE" != "0" ] && [ -n "$LIMIT_PER_TYPE" ] && args+=(--limit-per-type "$LIMIT_PER_TYPE")
+          [ "$SAMPLE_SPREAD" = "true" ] && args+=(--sample-spread)
           [ "$REFRESH" = "true" ] && args+=(--refresh)
           python -m crawler.crawl "${args[@]}"
 
@@ -113,6 +124,9 @@ jobs:
             data/shards/shard-${{ matrix.shard }}.jsonl
             data/shards/shard-${{ matrix.shard }}.manifest.json
             data/state/shard-${{ matrix.shard }}.json
+            data/docs_new/
+            data/counts_new.json
+          if-no-files-found: ignore
           retention-days: 90
 
   collect:
@@ -134,14 +148,16 @@ jobs:
           path: artifacts
           merge-multiple: false
 
-      - name: Merge manifests and state
+      - name: Merge manifests, state, counts, and viewer docs
         run: |
           python3 - <<'PY'
-          import glob, json
+          import glob, json, shutil
+          from collections import Counter
           from pathlib import Path
 
-          # Start from what previous runs committed (incremental crawls only
-          # fetch new/changed documents, so the merge must be cumulative).
+          Path("data/docs").mkdir(parents=True, exist_ok=True)
+
+          # Cumulative manifest & state
           manifest = []
           if Path("data/manifest.json").exists():
               manifest.extend(json.loads(Path("data/manifest.json").read_text(encoding="utf-8")))
@@ -156,31 +172,56 @@ jobs:
                   continue
               state.update(json.loads(Path(f).read_text(encoding="utf-8")))
 
-          # de-duplicate by id (keep the freshest fetch)
-          by_id = {m["id"]: m for m in manifest}
-          manifest = sorted(by_id.values(), key=lambda m: (m["type"] or "", m["id"]))
+          for cf in sorted(glob.glob("artifacts/**/counts_new.json", recursive=True)):
+              shutil.copy2(cf, "data/counts.json")
 
-          Path("data").mkdir(exist_ok=True)
+          # Copy compact viewer doc JSONs within a safe 55 MB repo budget
+          MAX_DOCS_BYTES = 55 * 1024 * 1024
+          current_bytes = sum(p.stat().st_size for p in Path("data/docs").glob("*.json"))
+          copied_docs = 0
+          for df in sorted(glob.glob("artifacts/**/docs_new/*.json", recursive=True)):
+              src = Path(df)
+              dst = Path("data/docs") / src.name
+              sz = src.stat().st_size
+              old_sz = dst.stat().st_size if dst.exists() else 0
+              if current_bytes - old_sz + sz <= MAX_DOCS_BYTES:
+                  shutil.copy2(src, dst)
+                  current_bytes = current_bytes - old_sz + sz
+                  copied_docs += 1
+
+          # De-duplicate manifest by id (newest wins so enriched fields replace old ones)
+          by_id = {}
+          for m in manifest:
+              if m.get("id"):
+                  prev = by_id.get(m["id"], {})
+                  merged = {**prev, **{k: v for k, v in m.items() if v not in (None, "", [])}}
+                  merged.setdefault("safe_id", (m["id"] or "").replace("/", "_").replace(":", "_"))
+                  merged["has_full_text"] = (Path("data/docs") / f"{merged['safe_id']}.json").exists()
+                  by_id[m["id"]] = merged
+
+          manifest = sorted(by_id.values(), key=lambda m: (m.get("type") or "", m.get("id") or ""))
+
           Path("data/manifest.json").write_text(
               json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8"
           )
           Path("data/state.json").write_text(
               json.dumps(state, ensure_ascii=False), encoding="utf-8"
           )
-          from collections import Counter
-          print(f"manifest: {len(manifest)} documents")
-          print("by type:", dict(Counter(m["type"] for m in manifest)))
-          print("by subject:", dict(Counter(m["subject"] for m in manifest).most_common(10)))
+          print(f"manifest: {len(manifest)} documents ({copied_docs} viewer docs updated, {current_bytes/1024/1024:.2f} MB)")
+          print("by type:", dict(Counter(m.get("type") for m in manifest)))
+          print("by subject:", dict(Counter(m.get("subject") for m in manifest).most_common(10)))
           PY
 
-      - name: Commit manifest + state
+      - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/manifest.json data/state.json
+          [ -f data/counts.json ] && git add data/counts.json
+          [ -d data/docs ] && git add data/docs
           if git diff --cached --quiet; then
             echo "nothing to commit"
             exit 0
           fi
-          git commit -m "crawl: update data/manifest.json + data/state.json [skip ci]"
+          git commit -m "crawl: update crawled dataset & viewer docs [skip ci]"
           git push origin "HEAD:${GITHUB_REF_NAME}"
