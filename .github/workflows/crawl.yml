@@ -52,6 +52,11 @@ on:
         required: false
         type: boolean
         default: false
+      max_seconds:
+        description: "Graceful checkpoint & stop after N seconds (detail crawl)"
+        required: false
+        type: number
+        default: 19800
   schedule:
     - cron: "0 3 * * 1" # Mondays 03:00 UTC
 
@@ -97,6 +102,7 @@ jobs:
       LIMIT_PER_TYPE: ${{ inputs.limit_per_type || 0 }}
       SAMPLE_SPREAD: ${{ inputs.sample_spread }}
       REFRESH: ${{ inputs.refresh || false }}
+      MAX_SECONDS: ${{ inputs.max_seconds || 19800 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -112,7 +118,7 @@ jobs:
           fi
           args=(--shard "$SHARD" --shard-count "$SHARD_COUNT"
                 --workers "$WORKERS" --delay "$DELAY"
-                --max-seconds 19800
+                --max-seconds "$MAX_SECONDS"
                 --out "data/shards/shard-${SHARD}.jsonl"
                 --manifest "data/shards/shard-${SHARD}.manifest.json"
                 --state "data/state/shard-${SHARD}.json"
