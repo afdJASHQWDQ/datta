@@ -104,15 +104,40 @@ def fetch_listing_parallel(
         return list(iter_listing(api, document_type, start, end))
 
     pages: dict[int, list[dict]] = {}
+    failed_spans: list[tuple[int, int]] = []
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futs = {
-            pool.submit(api.list_documents, document_type, lim, off): off
+            pool.submit(api.list_documents, document_type, lim, off): (off, lim)
             for off, lim in spans
         }
         for fut in as_completed(futs):
-            off = futs[fut]
-            page = fut.result()
-            pages[off] = page.get("documents") or []
+            off, lim = futs[fut]
+            try:
+                page = fut.result()
+                pages[off] = page.get("documents") or []
+            except HttpError as exc:
+                print(
+                    f"  !! listing page type={document_type} offset={off} "
+                    f"limit={lim} failed: {exc}",
+                    flush=True,
+                )
+                failed_spans.append((off, lim))
+
+    # Sequential fallback: split stubborn spans into smaller windows so one
+    # bad page cannot sink the whole shard.
+    for off, lim in sorted(failed_spans):
+        sub = 25
+        for sub_off in range(off, off + lim, sub):
+            sub_lim = min(sub, off + lim - sub_off)
+            try:
+                page = api.list_documents(document_type, sub_lim, sub_off)
+                pages[sub_off] = page.get("documents") or []
+            except HttpError as exc:
+                print(
+                    f"  !! listing sub-page type={document_type} offset={sub_off} "
+                    f"limit={sub_lim} skipped: {exc}",
+                    flush=True,
+                )
 
     out: list[dict] = []
     for off in sorted(pages):

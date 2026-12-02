@@ -13,6 +13,7 @@ from __future__ import annotations
 import gzip
 import http.client
 import json
+import random
 import ssl
 import threading
 import time
@@ -142,11 +143,12 @@ class HttpClient:
     def _sleep_before_retry(self, attempt: int, retry_after: str | None) -> None:
         if retry_after:
             try:
-                time.sleep(min(float(retry_after), 60.0))
+                time.sleep(min(float(retry_after), 120.0) + random.uniform(0, 2.0))
                 return
             except ValueError:
                 pass
-        time.sleep(min(2.0**attempt, 30.0))
+        # exponential backoff with jitter (avoids shards retrying in lockstep)
+        time.sleep(min(2.0**attempt, 30.0) + random.uniform(0, 0.75 * (attempt + 1)))
 
     def get_json(self, path: str, params: dict | None = None) -> dict:
         url = self.base_url + path

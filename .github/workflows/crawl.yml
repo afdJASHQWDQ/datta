@@ -123,7 +123,7 @@ jobs:
           [ "$LIMIT_PER_TYPE" != "0" ] && [ -n "$LIMIT_PER_TYPE" ] && args+=(--limit-per-type "$LIMIT_PER_TYPE")
           [ "$SAMPLE_SPREAD" = "true" ] && args+=(--sample-spread)
           [ "$REFRESH" = "true" ] && args+=(--refresh)
-          python -m crawler.crawl "${args[@]}"
+          python -m crawler.crawl "${args[@]}" 2>&1 | tee "data/shards/shard-${SHARD}.log"
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
@@ -132,6 +132,7 @@ jobs:
           path: |
             data/shards/shard-${{ matrix.shard }}.jsonl
             data/shards/shard-${{ matrix.shard }}.manifest.json
+            data/shards/shard-${{ matrix.shard }}.log
             data/state/shard-${{ matrix.shard }}.json
             data/docs_new/
             data/counts_new.json
@@ -189,6 +190,17 @@ jobs:
 
           for cf in sorted(glob.glob("artifacts/**/counts_new.json", recursive=True)):
               shutil.copy2(cf, "data/counts.json")
+
+          # Keep the tail of each shard log in the repo for observability
+          # (Actions log download is not always reachable).
+          logs_dir = Path("data/logs")
+          if logs_dir.exists():
+              shutil.rmtree(logs_dir)
+          logs_dir.mkdir(parents=True, exist_ok=True)
+          for lf in sorted(glob.glob("artifacts/**/shard-*.log", recursive=True)):
+              lines = Path(lf).read_text(encoding="utf-8", errors="replace").splitlines()
+              tail = "\\n".join(lines[-80:])
+              (logs_dir / Path(lf).name).write_text(tail + "\\n", encoding="utf-8")
 
           # Copy compact viewer doc JSONs within a safe 55 MB repo budget
           MAX_DOCS_BYTES = 55 * 1024 * 1024
