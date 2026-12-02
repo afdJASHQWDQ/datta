@@ -1,0 +1,119 @@
+{
+ "document": {
+  "approvedAt": "1314/08/08",
+  "articleCount": 1546,
+  "articles": [
+   {
+    "backend": {
+     "article_number": null,
+     "display_label": "بند 44837",
+     "external_node_id": "1030596",
+     "node_url": "/law/12021850837713548188/node/44837",
+     "parent_id": null,
+     "text_id": 44837,
+     "toc_label": "مقدمه در انتشار و آثار و اجرا قوانین بطور عموم",
+     "unit_kind": null,
+     "unit_type_code": "UNKNOWN"
+    },
+    "color": {
+     "blockBackground": null,
+     "body": null,
+     "bodyStatus": "unknown",
+     "title": null,
+     "titleStatus": "unknown"
+    },
+    "id": "12021850837713548188-t44837",
+    "label": "بند 44837",
+    "references": [],
+    "text": "مقدمه در انتشار و آثار و اجراء قوانين بطور عموم",
+    "textCodes": [],
+    "titleCodes": [
+     "مدني"
+    ]
+   },
+   {
+    "backend": {
+     "article_number": "ماده 1 (اصلاحي 14ˏ08ˏ1370)",
+     "display_label": "ماده ۱ (اصلاحی ۱۴ˏ۰۸ˏ۱۳۷۰)",
+     "external_node_id": "1030597",
+     "node_url": "/law/12021850837713548188/node/44838",
+     "parent_id": 44837,
+     "text_id": 44838,
+     "toc_label": "ماده ۱ (اصلاحی ۱۴ˏ۰۸ˏ۱۳۷۰)",
+     "unit_kind": "ماده",
+     "unit_type_code": "ARTICLE"
+    },
+    "color": {
+     "blockBackground": null,
+     "body": "#008000",
+     "bodyStatus": "green",
+     "title": "#0000ff",
+     "titleStatus": "green"
+    },
+    "id": "12021850837713548188-t44838",
+    "label": "ماده ۱ (اصلاحی ۱۴ˏ۰۸ˏ۱۳۷۰)",
+    "references": [],
+    "text": "ماده 1 (اصلاحي 14ˏ08ˏ1370) - مصوبات مجلس شوراي اسلامي و نتيجه همه پرسي پس از طي مراحل قانوني به رئيس جمهور ابلاغ مي شود. رئيس جمهور بايد ظرف مدت پنج روز آن را امضاء و به مجريان ابلاغ نمايد و دستور انتشار آن را صادر كند و روزنامه رسمي موظف است ظرف مدت 72 ساعت پس از ابلاغ منتشر نمايد.",
+    "textCodes": [],
+    "titleCodes": [
+     "مدني"
+    ]
+   },
+   {
+    "backend": {
+     "article_number": "تبصره (اصلاحي 14ˏ08ˏ1370)",
+     "display_label": "تبصره (اصلاحی ۱۴ˏ۰۸ˏ۱۳۷۰) ماده ۱ (اصلاحی ۱۴ˏ۰۸ˏ۱۳۷۰)",
+     "external_node_id": "1089305",
+     "node_url": "/law/12021850837713548188/node/44839",
+     "parent_id": 44838,
+     "text_id": 44839,
+     "toc_label": "تبصره (اصلاحی ۱۴ˏ۰۸ˏ۱۳۷۰) ماده ۱ (اصلاحی ۱۴ˏ۰۸ˏ۱۳۷۰)",
+     "unit_kind": "تبصره",
+     "unit_type_code": "NOTE"
+    },
+    "color": {
+     "blockBackground": null,
+     "body": "#008000",
+     "bodyStatus": "green",
+     "title": "#0000ff",
+     "titleStatus": "green"
+    },
+    "id": "12021850837713548188-t44839",
+    "label": "تبصره (اصلاحی ۱۴ˏ۰۸ˏ۱۳۷۰) ماده ۱ (اصلاحی ۱۴ˏ۰۸ˏ۱۳۷۰)",
+    "references": [],
+    "text": "تبصره (اصلاحي 14ˏ08ˏ1370) - در صورت استنكاف رئيس جمهور از امضاء يا ابلاغ در مدت مذكور در اين ماده به دستور رئيس مجلس شوراي اسلامي روزنامه رسمي موظف است ظرف مدت 72 ساعت مصوبه را چاپ و منتشر نمايد",
+    "textCodes": [],
+    "titleCodes": [
+     "مدني"
+    ]
+   }
+  ],
+  "backend": {
+   "approval_authority": "مجلس شورای ملی",
+   "approval_date": "1314/08/08",
+   "document_subtype": "قانون",
+   "document_type_family": "قانون",
+   "latest_status": "اصلاحی 1404/07/23",
+   "law_id": "12021850837713548188",
+   "official_gazette_date": "0000/00/00",
+   "source_url": "https://qavanin.ir/Law/TreeText?IDS=12021850837713548188"
+  },
+  "favorited": false,
+  "id": "12021850837713548188",
+  "latestStatus": "اصلاحی 1404/07/23",
+  "officialGazetteDate": "0000/00/00",
+  "status": "اصلاحی 1404/07/23",
+  "subject": "قراردادها",
+  "summary": "",
+  "title": "قانون مدني",
+  "titleCodeItems": [
+   {
+    "code": 186,
+    "title": "مدني"
+   }
+  ],
+  "type": "قانون",
+  "updatedAt": "2026-05-12",
+  "views": 0
+ }
+}

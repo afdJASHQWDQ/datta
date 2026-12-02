@@ -1,0 +1,186 @@
+name: Crawl datta.ir
+
+# Crawls the datta.ir document library (نوع سند + موضوعات + full text)
+# via the site's own JSON API and stores the result as JSONL artifacts.
+#
+# * Manual:  Actions → "Crawl datta.ir" → Run workflow
+#            (inputs let you pick types, shard count, or a small smoke test)
+# * Scheduled: every Monday 03:00 UTC — incremental (only new/changed docs)
+
+on:
+  workflow_dispatch:
+    inputs:
+      types:
+        description: "نوع سند filter, comma-separated (empty = all types)"
+        required: false
+        type: string
+        default: ""
+      shard_count:
+        description: "Number of parallel shards"
+        required: false
+        type: number
+        default: 8
+      workers:
+        description: "Parallel fetches per shard"
+        required: false
+        type: number
+        default: 4
+      delay:
+        description: "Min seconds between HTTP requests"
+        required: false
+        type: number
+        default: 0.4
+      limit:
+        description: "Smoke test: only crawl the first N listing entries (0 = off)"
+        required: false
+        type: number
+        default: 0
+      refresh:
+        description: "Re-fetch even up-to-date documents"
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 03:00 UTC
+
+permissions:
+  contents: write # the collect job commits data/manifest.json + resume state
+
+concurrency:
+  group: crawl-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.shards.outputs.list }}
+    steps:
+      - id: shards
+        env:
+          SHARD_COUNT: ${{ inputs.shard_count || 8 }}
+        run: |
+          python3 -c "import json,os; n=int(os.environ['SHARD_COUNT']); print(json.dumps(list(range(n))))" \
+            > /tmp/shards.json
+          echo "list=$(cat /tmp/shards.json)" >> "$GITHUB_OUTPUT"
+          echo "shards: $(cat /tmp/shards.json)"
+
+  crawl:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
+    env:
+      SHARD: ${{ matrix.shard }}
+      SHARD_COUNT: ${{ inputs.shard_count || 8 }}
+      TYPES: ${{ inputs.types }}
+      WORKERS: ${{ inputs.workers || 4 }}
+      DELAY: ${{ inputs.delay || 0.4 }}
+      LIMIT: ${{ inputs.limit || 0 }}
+      REFRESH: ${{ inputs.refresh || false }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Crawl shard ${{ matrix.shard }}
+        run: |
+          # Seed this shard's resume state from the merged state committed
+          # by the previous run (incremental crawls).
+          mkdir -p data/state
+          if [ ! -f "data/state/shard-${SHARD}.json" ] && [ -f data/state.json ]; then
+            cp data/state.json "data/state/shard-${SHARD}.json"
+          fi
+          args=(--shard "$SHARD" --shard-count "$SHARD_COUNT"
+                --workers "$WORKERS" --delay "$DELAY"
+                --out "data/shards/shard-${SHARD}.jsonl"
+                --manifest "data/shards/shard-${SHARD}.manifest.json"
+                --state "data/state/shard-${SHARD}.json")
+          [ -n "$TYPES" ] && args+=(--types "$TYPES")
+          [ "$LIMIT" != "0" ] && args+=(--limit "$LIMIT")
+          [ "$REFRESH" = "true" ] && args+=(--refresh)
+          python -m crawler.crawl "${args[@]}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: |
+            data/shards/shard-${{ matrix.shard }}.jsonl
+            data/shards/shard-${{ matrix.shard }}.manifest.json
+            data/state/shard-${{ matrix.shard }}.json
+          retention-days: 90
+
+  collect:
+    needs: crawl
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download shard artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: false
+
+      - name: Merge manifests and state
+        run: |
+          python3 - <<'PY'
+          import glob, json
+          from pathlib import Path
+
+          # Start from what previous runs committed (incremental crawls only
+          # fetch new/changed documents, so the merge must be cumulative).
+          manifest = []
+          if Path("data/manifest.json").exists():
+              manifest.extend(json.loads(Path("data/manifest.json").read_text(encoding="utf-8")))
+          state = {}
+          if Path("data/state.json").exists():
+              state.update(json.loads(Path("data/state.json").read_text(encoding="utf-8")))
+
+          for f in sorted(glob.glob("artifacts/*/shard-*.manifest.json")):
+              manifest.extend(json.loads(Path(f).read_text(encoding="utf-8")))
+          for f in sorted(glob.glob("artifacts/*/shard-*.json")):
+              if f.endswith(".manifest.json"):
+                  continue
+              state.update(json.loads(Path(f).read_text(encoding="utf-8")))
+
+          # de-duplicate by id (keep the freshest fetch)
+          by_id = {m["id"]: m for m in manifest}
+          manifest = sorted(by_id.values(), key=lambda m: (m["type"] or "", m["id"]))
+
+          Path("data").mkdir(exist_ok=True)
+          Path("data/manifest.json").write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8"
+          )
+          Path("data/state.json").write_text(
+              json.dumps(state, ensure_ascii=False), encoding="utf-8"
+          )
+          from collections import Counter
+          print(f"manifest: {len(manifest)} documents")
+          print("by type:", dict(Counter(m["type"] for m in manifest)))
+          print("by subject:", dict(Counter(m["subject"] for m in manifest).most_common(10)))
+          PY
+
+      - name: Commit manifest + state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/manifest.json data/state.json
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "crawl: update data/manifest.json + data/state.json [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

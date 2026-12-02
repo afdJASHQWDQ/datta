@@ -1,0 +1,290 @@
+{
+ "count": 1724,
+ "counts_by_type": {
+  "رأی": 15317,
+  "رویه قضایی": 25413,
+  "سایر": 465,
+  "قانون": 1703,
+  "مقرره": 13662,
+  "نشست قضائی": 7532,
+  "نظر": 2772
+ },
+ "document_subtype": null,
+ "document_type": "قانون",
+ "documents": [
+  {
+   "approvedAt": "1403/12/22",
+   "articleCount": 14,
+   "articles": [],
+   "backend": {
+    "document_subtype": "قانون",
+    "document_type_family": "قانون",
+    "effective_date": "1403/12/22",
+    "latest_status": null,
+    "law_id": "3164672308501770031",
+    "n_subject_codes": 7,
+    "ranking": {
+     "freshness_score": 100.0,
+     "label_article_match": false,
+     "label_document_match": false,
+     "label_legal_status_rank": 0,
+     "legal_authority_score": 98.0,
+     "personal_score": 50,
+     "policy": "library_browse_recommended_v1",
+     "popularity_score": 0,
+     "recommended_score": 83.0,
+     "status_adjustment": 0.0,
+     "ux_relevance_score": 90.0,
+     "weights": {
+      "freshness": 0.15,
+      "legal_authority": 0.25,
+      "personal": 0.15,
+      "popularity": 0.05,
+      "ux_relevance": 0.4
+     }
+    }
+   },
+   "document_subtype": "قانون",
+   "document_type": "قانون",
+   "id": "3164672308501770031",
+   "labelArticleMembers": [],
+   "rankReasons": [
+    "در همین دسته",
+    "سند مادر",
+    "به‌روزتر"
+   ],
+   "recommendedScore": 83.0,
+   "status": "",
+   "subject": "قراردادها",
+   "summary": "",
+   "textCodeItemsTop": [],
+   "textCodesTop": [],
+   "title": "قانون اصلاح قانون مجازات قاچاق اسلحه و مهمات و دارندگان سلاح و مهمات غيرمجاز",
+   "titleCodeItems": [],
+   "titleCodes": [],
+   "type": "قانون",
+   "updatedAt": "1403/12/22",
+   "views": 0
+  },
+  {
+   "approvedAt": "1403/02/25",
+   "articleCount": 3,
+   "articles": [],
+   "backend": {
+    "document_subtype": "قانون",
+    "document_type_family": "قانون",
+    "effective_date": "1403/02/25",
+    "latest_status": null,
+    "law_id": "9327902651119839616",
+    "n_subject_codes": 2,
+    "ranking": {
+     "freshness_score": 100.0,
+     "label_article_match": false,
+     "label_document_match": false,
+     "label_legal_status_rank": 0,
+     "legal_authority_score": 98.0,
+     "personal_score": 50,
+     "policy": "library_browse_recommended_v1",
+     "popularity_score": 0,
+     "recommended_score": 83.0,
+     "status_adjustment": 0.0,
+     "ux_relevance_score": 90.0,
+     "weights": {
+      "freshness": 0.15,
+      "legal_authority": 0.25,
+      "personal": 0.15,
+      "popularity": 0.05,
+      "ux_relevance": 0.4
+     }
+    }
+   },
+   "document_subtype": "قانون",
+   "document_type": "قانون",
+   "id": "9327902651119839616",
+   "labelArticleMembers": [],
+   "rankReasons": [
+    "در همین دسته",
+    "سند مادر",
+    "به‌روزتر"
+   ],
+   "recommendedScore": 83.0,
+   "status": "",
+   "subject": "قراردادها",
+   "summary": "",
+   "textCodeItemsTop": [],
+   "textCodesTop": [],
+   "title": "قانون اصلاح ماده (104) قانون مجازات اسلامي",
+   "titleCodeItems": [],
+   "titleCodes": [],
+   "type": "قانون",
+   "updatedAt": "1403/02/25",
+   "views": 0
+  },
+  {
+   "approvedAt": "1403/01/28",
+   "articleCount": 2,
+   "articles": [],
+   "backend": {
+    "document_subtype": "قانون",
+    "document_type_family": "قانون",
+    "effective_date": "1403/01/28",
+    "latest_status": null,
+    "law_id": "17422093833873933942",
+    "n_subject_codes": 13,
+    "ranking": {
+     "freshness_score": 100.0,
+     "label_article_match": false,
+     "label_document_match": false,
+     "label_legal_status_rank": 0,
+     "legal_authority_score": 92.0,
+     "personal_score": 50,
+     "policy": "library_browse_recommended_v1",
+     "popularity_score": 0,
+     "recommended_score": 81.5,
+     "status_adjustment": 0.0,
+     "ux_relevance_score": 90.0,
+     "weights": {
+      "freshness": 0.15,
+      "legal_authority": 0.25,
+      "personal": 0.15,
+      "popularity": 0.05,
+      "ux_relevance": 0.4
+     }
+    }
+   },
+   "document_subtype": "قانون",
+   "document_type": "قانون",
+   "id": "17422093833873933942",
+   "labelArticleMembers": [],
+   "rankReasons": [
+    "در همین دسته",
+    "سند مادر",
+    "پوشش موضوعی بالا"
+   ],
+   "recommendedScore": 81.5,
+   "status": "",
+   "subject": "قراردادها",
+   "summary": "",
+   "textCodeItemsTop": [],
+   "textCodesTop": [],
+   "title": "جايگزين بند «ب» تبصره (4) قانون بودجه سال 1403 كل كشور",
+   "titleCodeItems": [],
+   "titleCodes": [],
+   "type": "قانون",
+   "updatedAt": "1403/01/28",
+   "views": 0
+  },
+  {
+   "approvedAt": "1403/03/19",
+   "articleCount": 2,
+   "articles": [],
+   "backend": {
+    "document_subtype": "قانون",
+    "document_type_family": "قانون",
+    "effective_date": "1403/03/19",
+    "latest_status": null,
+    "law_id": "10514194942966227461",
+    "n_subject_codes": 5,
+    "ranking": {
+     "freshness_score": 100.0,
+     "label_article_match": false,
+     "label_document_match": false,
+     "label_legal_status_rank": 0,
+     "legal_authority_score": 92.0,
+     "personal_score": 50,
+     "policy": "library_browse_recommended_v1",
+     "popularity_score": 0,
+     "recommended_score": 81.5,
+     "status_adjustment": 0.0,
+     "ux_relevance_score": 90.0,
+     "weights": {
+      "freshness": 0.15,
+      "legal_authority": 0.25,
+      "personal": 0.15,
+      "popularity": 0.05,
+      "ux_relevance": 0.4
+     }
+    }
+   },
+   "document_subtype": "قانون",
+   "document_type": "قانون",
+   "id": "10514194942966227461",
+   "labelArticleMembers": [],
+   "rankReasons": [
+    "در همین دسته",
+    "سند مادر",
+    "به‌روزتر"
+   ],
+   "recommendedScore": 81.5,
+   "status": "",
+   "subject": "قراردادها",
+   "summary": "",
+   "textCodeItemsTop": [],
+   "textCodesTop": [],
+   "title": "درج متن در ذيل جدول شماره 7 قانون بودجه سال 1403 كل كشور",
+   "titleCodeItems": [],
+   "titleCodes": [],
+   "type": "قانون",
+   "updatedAt": "1403/03/19",
+   "views": 0
+  },
+  {
+   "approvedAt": "1404/02/01",
+   "articleCount": 1,
+   "articles": [],
+   "backend": {
+    "document_subtype": "قانون",
+    "document_type_family": "قانون",
+    "effective_date": "1404/02/01",
+    "latest_status": null,
+    "law_id": "1245543277735774533",
+    "n_subject_codes": 0,
+    "ranking": {
+     "freshness_score": 100.0,
+     "label_article_match": false,
+     "label_document_match": false,
+     "label_legal_status_rank": 0,
+     "legal_authority_score": 92.0,
+     "personal_score": 50,
+     "policy": "library_browse_recommended_v1",
+     "popularity_score": 0,
+     "recommended_score": 81.5,
+     "status_adjustment": 0.0,
+     "ux_relevance_score": 90.0,
+     "weights": {
+      "freshness": 0.15,
+      "legal_authority": 0.25,
+      "personal": 0.15,
+      "popularity": 0.05,
+      "ux_relevance": 0.4
+     }
+    }
+   },
+   "document_subtype": "قانون",
+   "document_type": "قانون",
+   "id": "1245543277735774533",
+   "labelArticleMembers": [],
+   "rankReasons": [
+    "در همین دسته",
+    "سند مادر",
+    "به‌روزتر"
+   ],
+   "recommendedScore": 81.5,
+   "status": "",
+   "subject": "قراردادها",
+   "summary": "",
+   "textCodeItemsTop": [],
+   "textCodesTop": [],
+   "title": "دستورالعمل ارزيابس توان برقي",
+   "titleCodeItems": [],
+   "titleCodes": [],
+   "type": "قانون",
+   "updatedAt": "1404/02/01",
+   "views": 0
+  }
+ ],
+ "label_ids": [],
+ "offset": 0,
+ "q": "",
+ "returned_count": 5
+}

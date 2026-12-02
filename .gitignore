@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# crawler output (large; kept in Actions artifacts / locally)
+data/shards/
+data/state/
+*.jsonl
+*.manifest.json
+*.state.json
+
+# debug probe captures
+probe_out/
