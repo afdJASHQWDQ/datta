@@ -171,6 +171,75 @@ def collect_work_items(
 
 
 # ----------------------------------------------------------------------
+# listing-only full-corpus index (fast path)
+# ----------------------------------------------------------------------
+def crawl_listing_only(
+    args,
+    api: DattaAPI,
+    client: HttpClient,
+    out_path: Path,
+    manifest_path: Path,
+    run_started: float,
+    explicit_types: list[str],
+) -> int:
+    """Index the whole corpus from listing pages only (no detail calls).
+
+    Enumerates *per document type* (offsets stay small and fast — the site is
+    slow to serve deep offsets of the unfiltered 66k listing) and checkpoints
+    the manifest to disk after every type, so partial progress survives a
+    cancelled/timed-out job.
+    """
+    target_types: list[str | None] = explicit_types if explicit_types else list(DOCUMENT_TYPES)
+    manifest: list[dict] = []
+    seen_ids: set[str] = set()
+    now_iso = utcnow_iso()
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+
+    print("enumerating listing (per نوع سند) ...", flush=True)
+    t0 = time.time()
+    with out_path.open("a", encoding="utf-8") as out_fh:
+        for doc_type in target_types:
+            if args.limit is not None:
+                s_start, s_end = shard_range(args.limit, args.shard, args.shard_count)
+            else:
+                total = api.total_count(doc_type)
+                s_start, s_end = shard_range(total, args.shard, args.shard_count)
+            if s_end <= s_start:
+                continue
+            t1 = time.time()
+            items = fetch_listing_parallel(api, doc_type, s_start, s_end, workers=args.workers)
+            new = 0
+            for item in items:
+                if item["id"] in seen_ids:
+                    continue
+                seen_ids.add(item["id"])
+                rec = build_record(item, item, fetched_at=now_iso)
+                out_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                entry = manifest_entry(rec)
+                entry["has_full_text"] = False
+                manifest.append(entry)
+                new += 1
+            out_fh.flush()
+            # checkpoint after every type so a cancelled job keeps progress
+            manifest_path.write_text(
+                json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
+            )
+            print(
+                f"  [{doc_type or 'ALL'}] indexed {new} docs "
+                f"(range {s_start}:{s_end}) in {time.time() - t1:.1f}s",
+                flush=True,
+            )
+
+    print(
+        f"listing-only done: {len(manifest)} indexed "
+        f"({time.time() - t0:.1f}s enumerate), "
+        f"{client.request_count} HTTP requests in {time.time() - run_started:.1f}s",
+        flush=True,
+    )
+    return 0
+
+
+# ----------------------------------------------------------------------
 # main crawl
 # ----------------------------------------------------------------------
 def crawl(args) -> int:
@@ -200,12 +269,18 @@ def crawl(args) -> int:
             print(f"warning: could not fetch counts_by_type: {exc}", flush=True)
 
     explicit_types = [t.strip() for t in (args.types or "").split(",") if t.strip()]
-    types: list[str | None] = explicit_types if explicit_types else [None]
+    types: list[str | None] = explicit_types if explicit_types else list(DOCUMENT_TYPES)
 
     listing_only = getattr(args, "listing_only", False)
     state = load_state(state_path)
     done_ids = set(state) | ids_in_jsonl(out_path)
     print(f"resume: {len(done_ids)} ids already crawled", flush=True)
+
+    # Fast path: --listing-only enumerates per نوع سند and exits early.
+    if listing_only:
+        return crawl_listing_only(
+            args, api, client, out_path, manifest_path, run_started, explicit_types
+        )
 
     print("enumerating listing ...", flush=True)
     t0 = time.time()
@@ -253,26 +328,6 @@ def crawl(args) -> int:
             seen_listing_ids.add(item["id"])
             deduped_listing.append(item)
     listing = deduped_listing
-
-    # Fast path: --listing-only writes all metadata + topics immediately.
-    if listing_only:
-        manifest = []
-        now_iso = utcnow_iso()
-        with out_path.open("a", encoding="utf-8") as out_fh:
-            for item in listing:
-                rec = build_record(item, item, fetched_at=now_iso)
-                out_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                entry = manifest_entry(rec)
-                entry["has_full_text"] = False
-                manifest.append(entry)
-        manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
-        print(
-            f"listing-only done: {len(manifest)} indexed, "
-            f"{client.request_count} HTTP requests in {time.time() - run_started:.1f}s",
-            flush=True,
-        )
-        return 0
 
     # Full detail crawl path: decide what still needs fetching.
     todo: list[dict] = []
