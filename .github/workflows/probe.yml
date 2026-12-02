@@ -1,0 +1,33 @@
+name: Probe (debug)
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "Newline-separated URLs to fetch"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch URLs
+        env:
+          URLS: ${{ inputs.urls }}
+        run: |
+          mapfile -t arr < <(printf '%s\n' "$URLS" | sed '/^\s*$/d')
+          python tools/probe.py probe_out "${arr[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe-out
+          path: probe_out/
+          retention-days: 3
