@@ -118,10 +118,17 @@
       </div>
 
       <div class="panel-box">
-        <label class="field-label" for="authoritySelect">مرجع تصویب / صدور</label>
-        <select id="authoritySelect" class="select-control">
-          <option value="">همه مراجع تصویب</option>
+        <label class="field-label" for="subtypeSelect">زیرنوع سند</label>
+        <select id="subtypeSelect" class="select-control" style="margin-bottom:12px">
+          <option value="">همه زیرنوع‌ها</option>
         </select>
+
+        <div id="authorityFilterWrap">
+          <label class="field-label" for="authoritySelect">مرجع تصویب / صدور</label>
+          <select id="authoritySelect" class="select-control">
+            <option value="">همه مراجع تصویب</option>
+          </select>
+        </div>
 
         <label class="check-row" for="onlyFullTextCheck">
           <input id="onlyFullTextCheck" type="checkbox" />
