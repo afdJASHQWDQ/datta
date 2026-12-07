@@ -1,47 +1,80 @@
-resume: 353 ids already crawled
-enumerating listing ...
-  type=ALL total=66864 shard range=[19104,28656)
-  !! listing page type=None offset=21904 limit=100 failed: HttpError: request failed for https://datta.ir/api/ui/documents?limit=100&offset=21904: The read operation timed out
-  !! listing page type=None offset=22004 limit=100 failed: HttpError: request failed for https://datta.ir/api/ui/documents?limit=100&offset=22004: The read operation timed out
-  !! listing page type=None offset=22204 limit=100 failed: HttpError: request failed for https://datta.ir/api/ui/documents?limit=100&offset=22204: The read operation timed out
-listing: 9552 docs in shard (2950.5s)
-to fetch: 9518 (skipped 34 up-to-date)
-  250/9518 processed (250 ok, 0 err, 419 reqs, 3125s)
-  500/9518 processed (500 ok, 0 err, 669 reqs, 3301s)
-  750/9518 processed (750 ok, 0 err, 919 reqs, 3475s)
-  1000/9518 processed (1000 ok, 0 err, 1169 reqs, 3650s)
-  1250/9518 processed (1250 ok, 0 err, 1419 reqs, 3825s)
-  1500/9518 processed (1500 ok, 0 err, 1669 reqs, 4000s)
-  1750/9518 processed (1750 ok, 0 err, 1920 reqs, 4177s)
-  2000/9518 processed (2000 ok, 0 err, 2170 reqs, 4352s)
-  2250/9518 processed (2250 ok, 0 err, 2420 reqs, 4529s)
-  2500/9518 processed (2500 ok, 0 err, 2670 reqs, 4704s)
-  2750/9518 processed (2750 ok, 0 err, 2920 reqs, 4879s)
-  3000/9518 processed (3000 ok, 0 err, 3170 reqs, 5054s)
-  3250/9518 processed (3250 ok, 0 err, 3420 reqs, 5230s)
-  3500/9518 processed (3500 ok, 0 err, 3671 reqs, 5405s)
-  3750/9518 processed (3750 ok, 0 err, 3921 reqs, 5581s)
-  4000/9518 processed (4000 ok, 0 err, 4171 reqs, 5756s)
-  4250/9518 processed (4250 ok, 0 err, 4421 reqs, 5931s)
-  4500/9518 processed (4500 ok, 0 err, 4671 reqs, 6106s)
-  4750/9518 processed (4750 ok, 0 err, 4922 reqs, 6282s)
-  5000/9518 processed (5000 ok, 0 err, 5172 reqs, 6456s)
-  5250/9518 processed (5250 ok, 0 err, 5422 reqs, 6695s)
-  5500/9518 processed (5500 ok, 0 err, 5672 reqs, 6869s)
-  5750/9518 processed (5750 ok, 0 err, 5922 reqs, 7045s)
-  6000/9518 processed (6000 ok, 0 err, 6173 reqs, 7221s)
-  6250/9518 processed (6250 ok, 0 err, 6423 reqs, 7396s)
-  6500/9518 processed (6500 ok, 0 err, 6673 reqs, 7571s)
-  6750/9518 processed (6750 ok, 0 err, 6923 reqs, 7746s)
-  7000/9518 processed (7000 ok, 0 err, 7173 reqs, 7921s)
-  7250/9518 processed (7250 ok, 0 err, 7423 reqs, 8096s)
-  7500/9518 processed (7500 ok, 0 err, 7673 reqs, 8330s)
-  7750/9518 processed (7750 ok, 0 err, 7923 reqs, 8628s)
-  8000/9518 processed (8000 ok, 0 err, 8173 reqs, 8802s)
-  8250/9518 processed (8250 ok, 0 err, 8423 reqs, 8977s)
-  8500/9518 processed (8500 ok, 0 err, 8673 reqs, 9152s)
-  8750/9518 processed (8750 ok, 0 err, 8923 reqs, 9327s)
-  9000/9518 processed (9000 ok, 0 err, 9173 reqs, 9503s)
-  9250/9518 processed (9250 ok, 0 err, 9423 reqs, 9677s)
-  9500/9518 processed (9500 ok, 0 err, 9673 reqs, 9852s)
-done: 9518 fetched, 0 failed, 34 skipped, 9688 HTTP requests in 9864.9s
+  !! 13749479937128942469: HTTP 403 for https://datta.ir/api/ui/documents/13749479937128942469
+  !! 11404781511674948352: HTTP 403 for https://datta.ir/api/ui/documents/11404781511674948352
+  !! 10488462373185954431: HTTP 403 for https://datta.ir/api/ui/documents/10488462373185954431
+  !! 9089478315764420338: HTTP 403 for https://datta.ir/api/ui/documents/9089478315764420338
+  !! 9408387616453919722: HTTP 403 for https://datta.ir/api/ui/documents/9408387616453919722
+  !! 11877317696983233123: HTTP 403 for https://datta.ir/api/ui/documents/11877317696983233123
+  !! 5226680614201428120: HTTP 403 for https://datta.ir/api/ui/documents/5226680614201428120
+  !! 12091503829064584737: HTTP 403 for https://datta.ir/api/ui/documents/12091503829064584737
+  !! 214697586294497403: HTTP 403 for https://datta.ir/api/ui/documents/214697586294497403
+  !! 13486548948831029561: HTTP 403 for https://datta.ir/api/ui/documents/13486548948831029561
+  !! 15043195311263138703: HTTP 403 for https://datta.ir/api/ui/documents/15043195311263138703
+  !! 11017583013818694931: HTTP 403 for https://datta.ir/api/ui/documents/11017583013818694931
+  !! 13920424026650129004: HTTP 403 for https://datta.ir/api/ui/documents/13920424026650129004
+  !! 13354156484179394225: HTTP 403 for https://datta.ir/api/ui/documents/13354156484179394225
+  !! 1473753937603166373: HTTP 403 for https://datta.ir/api/ui/documents/1473753937603166373
+  !! 8080368651330626045: HTTP 403 for https://datta.ir/api/ui/documents/8080368651330626045
+  !! 9985430262727192963: HTTP 403 for https://datta.ir/api/ui/documents/9985430262727192963
+  !! 15291464670797968569: HTTP 403 for https://datta.ir/api/ui/documents/15291464670797968569
+  !! 12479266828214428985: HTTP 403 for https://datta.ir/api/ui/documents/12479266828214428985
+  !! 1369791054588216806: HTTP 403 for https://datta.ir/api/ui/documents/1369791054588216806
+  !! 8853993486726937159: HTTP 403 for https://datta.ir/api/ui/documents/8853993486726937159
+  !! 1883897213953325593: HTTP 403 for https://datta.ir/api/ui/documents/1883897213953325593
+  !! 16848776358813775009: HTTP 403 for https://datta.ir/api/ui/documents/16848776358813775009
+  !! 2928883893638344091: HTTP 403 for https://datta.ir/api/ui/documents/2928883893638344091
+  !! 10386946840064053914: HTTP 403 for https://datta.ir/api/ui/documents/10386946840064053914
+  !! 11335137376809799562: HTTP 403 for https://datta.ir/api/ui/documents/11335137376809799562
+  !! 15514384207158157239: HTTP 403 for https://datta.ir/api/ui/documents/15514384207158157239
+  !! 992382898519213893: HTTP 403 for https://datta.ir/api/ui/documents/992382898519213893
+  !! 16412327868722699025: HTTP 403 for https://datta.ir/api/ui/documents/16412327868722699025
+  !! 13353528152183653065: HTTP 403 for https://datta.ir/api/ui/documents/13353528152183653065
+  !! 15736405891903870204: HTTP 403 for https://datta.ir/api/ui/documents/15736405891903870204
+  !! 7241451216566504306: HTTP 403 for https://datta.ir/api/ui/documents/7241451216566504306
+  !! 3676844820030937992: HTTP 403 for https://datta.ir/api/ui/documents/3676844820030937992
+  !! 13667236090474096740: HTTP 403 for https://datta.ir/api/ui/documents/13667236090474096740
+  !! 16445250233857342889: HTTP 403 for https://datta.ir/api/ui/documents/16445250233857342889
+  !! 13935969389407684174: HTTP 403 for https://datta.ir/api/ui/documents/13935969389407684174
+  !! 6183863655165508901: HTTP 403 for https://datta.ir/api/ui/documents/6183863655165508901
+  !! 11130791055015393795: HTTP 403 for https://datta.ir/api/ui/documents/11130791055015393795
+  !! 18130061317895155573: HTTP 403 for https://datta.ir/api/ui/documents/18130061317895155573
+  !! 15019219882367014618: HTTP 403 for https://datta.ir/api/ui/documents/15019219882367014618
+  !! 405233750093637030: HTTP 403 for https://datta.ir/api/ui/documents/405233750093637030
+  !! 2622236843334486022: HTTP 403 for https://datta.ir/api/ui/documents/2622236843334486022
+  !! 13500464524253152994: HTTP 403 for https://datta.ir/api/ui/documents/13500464524253152994
+  !! 14529917186171447900: HTTP 403 for https://datta.ir/api/ui/documents/14529917186171447900
+  !! 715913092605385213: HTTP 403 for https://datta.ir/api/ui/documents/715913092605385213
+  !! 2793401315919782821: HTTP 403 for https://datta.ir/api/ui/documents/2793401315919782821
+  !! 4165797107082154780: HTTP 403 for https://datta.ir/api/ui/documents/4165797107082154780
+  !! 15477557904127772336: HTTP 403 for https://datta.ir/api/ui/documents/15477557904127772336
+  !! 3227519252719089043: HTTP 403 for https://datta.ir/api/ui/documents/3227519252719089043
+  !! 7708340467969606449: HTTP 403 for https://datta.ir/api/ui/documents/7708340467969606449
+  !! 7371780876832533258: HTTP 403 for https://datta.ir/api/ui/documents/7371780876832533258
+  !! 15626952921354114193: HTTP 403 for https://datta.ir/api/ui/documents/15626952921354114193
+  !! 8332900275654162300: HTTP 403 for https://datta.ir/api/ui/documents/8332900275654162300
+  !! 16163873917036698531: HTTP 403 for https://datta.ir/api/ui/documents/16163873917036698531
+  !! 12206665838035081171: HTTP 403 for https://datta.ir/api/ui/documents/12206665838035081171
+  !! 5294729599497808521: HTTP 403 for https://datta.ir/api/ui/documents/5294729599497808521
+  !! 2179538134542347496: HTTP 403 for https://datta.ir/api/ui/documents/2179538134542347496
+  !! 1579984242806593588: HTTP 403 for https://datta.ir/api/ui/documents/1579984242806593588
+  !! 14419061982621841445: HTTP 403 for https://datta.ir/api/ui/documents/14419061982621841445
+  !! 18260977038883658485: HTTP 403 for https://datta.ir/api/ui/documents/18260977038883658485
+  !! 7603539581624460756: HTTP 403 for https://datta.ir/api/ui/documents/7603539581624460756
+  !! 15900277802936346894: HTTP 403 for https://datta.ir/api/ui/documents/15900277802936346894
+  !! 5478401873132782810: HTTP 403 for https://datta.ir/api/ui/documents/5478401873132782810
+  !! 5836908091529476851: HTTP 403 for https://datta.ir/api/ui/documents/5836908091529476851
+  !! 1275901553008799382: HTTP 403 for https://datta.ir/api/ui/documents/1275901553008799382
+  !! 15491780894629496285: HTTP 403 for https://datta.ir/api/ui/documents/15491780894629496285
+  !! 17655425713989085169: HTTP 403 for https://datta.ir/api/ui/documents/17655425713989085169
+  !! 8800537964020335455: HTTP 403 for https://datta.ir/api/ui/documents/8800537964020335455
+  !! 5624322877227795106: HTTP 403 for https://datta.ir/api/ui/documents/5624322877227795106
+  !! 17309764095338123969: HTTP 403 for https://datta.ir/api/ui/documents/17309764095338123969
+  !! 10406800630681185949: HTTP 403 for https://datta.ir/api/ui/documents/10406800630681185949
+  !! 10621993823512325101: HTTP 403 for https://datta.ir/api/ui/documents/10621993823512325101
+  !! 14209451324645583376: HTTP 403 for https://datta.ir/api/ui/documents/14209451324645583376
+  !! 15688473408017041119: HTTP 403 for https://datta.ir/api/ui/documents/15688473408017041119
+  !! 2069187987980550657: HTTP 403 for https://datta.ir/api/ui/documents/2069187987980550657
+  !! 17918623729452375098: HTTP 403 for https://datta.ir/api/ui/documents/17918623729452375098
+  !! 8469370015173684578: HTTP 403 for https://datta.ir/api/ui/documents/8469370015173684578
+  !! 11305191542997435959: HTTP 403 for https://datta.ir/api/ui/documents/11305191542997435959
+checkpoint: reached --max-seconds=19800s cleanly after 0 fetched (remaining items will resume on next run)
+done: 0 fetched, 2224 failed, 15 skipped, 3059 HTTP requests in 19910.3s
