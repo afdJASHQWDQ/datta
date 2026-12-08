@@ -23,6 +23,21 @@ def read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def stage_frontend(source: Path, site: Path) -> None:
+    """Give each JS/CSS version its own URL so a new HTML page never runs old code."""
+    assets = site / "assets"
+    shutil.copytree(source / "assets", assets)
+    html = (source / "index.html").read_text(encoding="utf-8")
+    for name in ("app.js", "styles.css"):
+        asset = assets / name
+        digest = hashlib.sha256(asset.read_bytes()).hexdigest()[:16]
+        versioned = f"{asset.stem}.{digest}{asset.suffix}"
+        asset.rename(assets / versioned)
+        html = html.replace(f'"./assets/{name}"', f'"./assets/{versioned}"')
+    (site / "index.html").write_text(html, encoding="utf-8")
+    shutil.copyfile(source / ".nojekyll", site / ".nojekyll")
+
+
 def build_site(source: Path, artifacts: Path, site: Path, snapshot: Path | None = None) -> int:
     """Materialize downloadable packs and mark only published documents as readable."""
     data = source / "data"
@@ -36,9 +51,7 @@ def build_site(source: Path, artifacts: Path, site: Path, snapshot: Path | None 
 
     # Stage only files intended for the public site (not state, logs or raw shards).
     site.mkdir(parents=True, exist_ok=False)
-    shutil.copytree(source / "assets", site / "assets")
-    for name in ("index.html", ".nojekyll"):
-        shutil.copyfile(source / name, site / name)
+    stage_frontend(source, site)
     packs = site / "data" / "viewer"
     packs.mkdir(parents=True)
     if (data / "counts.json").is_file():

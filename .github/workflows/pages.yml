@@ -109,26 +109,6 @@ jobs:
             fi
           fi
 
-      - name: Check the reported document in the generated viewer
-        run: |
-          python - <<'PY'
-          import gzip, json, os
-          from pathlib import Path
-
-          site = Path(os.environ["RUNNER_TEMP"]) / "viewer-work/site"
-          doc_id = "17909947464342766425"
-          for part in (site / "data/index").glob("part-*.json"):
-              entry = next((doc for doc in json.loads(part.read_bytes()) if doc["id"] == doc_id), None)
-              if entry and entry.get("viewer_pack"):
-                  payload = json.loads(gzip.decompress((site / "data/viewer" / f"{entry['viewer_pack']}.bin").read_bytes()))[doc_id]
-                  articles = payload["articles"]
-                  with_text = sum(bool(article.get("text", "").strip()) for article in articles)
-                  print(f"{doc_id}: {len(articles)} published sections, {with_text} with nonempty text")
-                  break
-          else:
-              print(f"::warning::No payload for {doc_id} was recovered from the crawl artifacts.")
-          PY
-
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/viewer-work/site
@@ -147,3 +127,49 @@ jobs:
       - uses: actions/configure-pages@v5
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify the live reader and the reported law
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          python - <<'PY'
+          import gzip, hashlib, json, os, re, time
+          from urllib.request import urlopen
+
+          base = os.environ["PAGE_URL"].rstrip("/") + "/"
+          doc_id = "17909947464342766425"
+
+          def get(path):
+              with urlopen(base + path, timeout=45) as response:
+                  return response.read()
+
+          def verify():
+              html = get("?verify=" + os.environ["GITHUB_RUN_ID"])
+              match = re.search(rb'src="\./(assets/app\.([0-9a-f]{16})\.js)"', html)
+              if not match:
+                  raise ValueError("Pages has not served the versioned reader yet")
+              script = get(match[1].decode())
+              if hashlib.sha256(script).hexdigest()[:16].encode() != match[2]:
+                  raise ValueError("The script does not match the published HTML fingerprint")
+              meta = json.loads(get("data/index/meta.json"))
+              for name in meta["parts"]:
+                  part = json.loads(get("data/index/" + name))
+                  entry = next((doc for doc in part if doc["id"] == doc_id), None)
+                  if entry:
+                      pack = json.loads(gzip.decompress(get(f"data/viewer/{entry['viewer_pack']}.bin")))
+                      articles = pack[doc_id]["articles"]
+                      with_text = sum(bool(article.get("text", "").strip()) for article in articles)
+                      if not with_text:
+                          raise ValueError(f"No section text for {doc_id}")
+                      print(f"::notice title=Live viewer verified::{doc_id}: {len(articles)} sections served publicly, {with_text} with text")
+                      return
+              raise ValueError(f"No deployed index entry for {doc_id}")
+
+          for attempt in range(6):
+              try:
+                  verify()
+                  break
+              except (OSError, ValueError, KeyError):
+                  if attempt == 5:
+                      raise
+                  time.sleep(10)
+          PY
