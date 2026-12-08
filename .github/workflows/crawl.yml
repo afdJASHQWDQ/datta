@@ -124,6 +124,8 @@ jobs:
                 --state "data/state/shard-${SHARD}.json"
                 --docs-dir "data/docs_new"
                 --counts-out "data/counts_new.json")
+          # The main Pages build persists full text outside the checkout.
+          [ "$GITHUB_REF_NAME" = "main" ] && args+=(--resume-from-state)
           [ -n "$TYPES" ] && args+=(--types "$TYPES")
           [ "$LISTING_ONLY" = "true" ] && args+=(--listing-only)
           [ "$LIMIT" != "0" ] && [ -n "$LIMIT" ] && args+=(--limit "$LIMIT")

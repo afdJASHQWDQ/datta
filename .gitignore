@@ -11,3 +11,7 @@ data/state/
 
 # debug probe captures
 probe_out/
+
+# downloaded crawl artifacts and staged Pages site
+/artifacts/
+/.cache/viewer/

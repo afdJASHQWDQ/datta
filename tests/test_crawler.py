@@ -225,8 +225,10 @@ class TestCrawlFlow(unittest.TestCase):
                 )
                 self.assertEqual(len(state), 5)
 
-                # Second run: everything is up to date, nothing re-fetched.
-                self.assertEqual(crawl_mod.crawl(crawl_mod.parse_args(argv)), 0)
+                # Second run: state can resume work without a local copy of the viewer corpus.
+                resume = argv + ["--docs-dir", str(Path(tmp) / "docs"), "--resume-from-state"]
+                self.assertEqual(crawl_mod.crawl(crawl_mod.parse_args(resume)), 0)
+                self.assertEqual(list((Path(tmp) / "docs").glob("*.json")), [])
                 lines = out.read_text(encoding="utf-8").strip().split("\n")
                 self.assertEqual(len(lines), 5)
         finally:
