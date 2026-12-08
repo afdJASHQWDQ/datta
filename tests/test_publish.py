@@ -16,8 +16,11 @@ class TestPublish(unittest.TestCase):
         self.source = self.root / "source"
         self.artifacts = self.root / "artifacts"
         (self.source / "assets").mkdir(parents=True)
-        for path in ("index.html", ".nojekyll", "assets/app.js"):
+        for path in (".nojekyll", "assets/app.js", "assets/styles.css"):
             (self.source / path).touch()
+        (self.source / "index.html").write_text(
+            '<link href="./assets/styles.css"><script src="./assets/app.js"></script>', encoding="utf-8"
+        )
 
     def write_json(self, path, payload):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -88,3 +91,21 @@ class TestPublish(unittest.TestCase):
         site = self.root / "site"
         self.assertEqual(build_site(self.source, self.artifacts, site), 0)
         self.assertFalse(self.read_json(site / "data" / "manifest.json")[0]["has_local_doc"])
+
+    def test_staged_html_uses_content_versioned_asset_paths(self):
+        self.write_json(self.source / "data" / "manifest.json", [])
+        script = self.source / "assets/app.js"
+        script.write_text("old code", encoding="utf-8")
+        first = self.root / "first"
+        build_site(self.source, self.artifacts, first)
+        script.write_text("new code", encoding="utf-8")
+        second = self.root / "second"
+        build_site(self.source, self.artifacts, second)
+        bundles = [next((site / "assets").glob("app.*.js")) for site in (first, second)]
+        self.assertNotEqual(bundles[0].name, bundles[1].name)
+        for site, bundle in zip((first, second), bundles):
+            html = (site / "index.html").read_text(encoding="utf-8")
+            self.assertIn(f'src="./assets/{bundle.name}"', html)
+            self.assertRegex(html, r'href="\./assets/styles\.[0-9a-f]{16}\.css"')
+            self.assertNotIn('src="./assets/app.js"', html)
+        self.assertEqual(bundles[1].read_text(encoding="utf-8"), "new code")
