@@ -46,6 +46,7 @@
     filtered: [],
     activeDoc: null,
     activeDocPayload: null,
+    readerRequest: null,
     readerQuery: "",
     readerShownCount: ARTICLE_BATCH,
   };
@@ -222,6 +223,9 @@
       renderTypeStrip();
       renderTopicsSidebar();
       applyFilters();
+      const requestedId = new URLSearchParams(window.location.search).get("doc");
+      const requestedDoc = requestedId && state.docs.find((d) => d.id === requestedId);
+      if (requestedDoc) openReader(requestedDoc);
     } catch (err) {
       el("loadingState").innerHTML = `
         <h3>خطا در خواندن داده‌های کرال‌شده</h3>
@@ -729,9 +733,38 @@
   // ------------------------------------------------------------------
   // Slide-Over Full Document Reader
   // ------------------------------------------------------------------
+  function scanLink(text, primary = false) {
+    const match = /مشاهده تصویر سند:\s*(https?:\/\/[^\s<>"']+)/u.exec(text || "");
+    if (!match) return "";
+    return `<a href="${escapeHtml(match[1])}" target="_blank" rel="noopener noreferrer" class="btn ${primary ? "btn-primary" : "btn-ghost"} btn-sm">مشاهده تصویر سند ↗</a>`;
+  }
+
+  async function fetchReaderPayload(doc, signal) {
+    let payload;
+    if (doc.viewer_pack) {
+      const res = await fetch(`./data/viewer/${encodeURIComponent(doc.viewer_pack)}.bin`, { signal, cache: "no-cache" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const stream = res.body.pipeThrough(new DecompressionStream("gzip"));
+      const pack = await new Response(stream).json();
+      payload = pack[doc.id];
+    } else {
+      const res = await fetch(`./data/docs/${encodeURIComponent(doc.safe_id)}.json`, { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      payload = await res.json();
+    }
+    if (!payload || payload.id !== doc.id || !Array.isArray(payload.articles)) {
+      throw new Error("Invalid document payload");
+    }
+    return payload;
+  }
+
   async function openReader(doc) {
+    state.readerRequest?.abort();
+    const request = new AbortController();
+    state.readerRequest = request;
     state.activeDoc = doc;
     state.activeDocPayload = null;
+    updateDocCsvButton(true);
     state.readerQuery = state.searchMode === "fulltext" ? state.query.trim() : "";
     state.readerShownCount = ARTICLE_BATCH;
 
@@ -747,9 +780,12 @@
       ${doc.status ? `<span class="meta-pill">${toFaDigits(escapeHtml(doc.status))}</span>` : ""}
     `;
     el("readerTitle").textContent = doc.title || doc.id;
-    el("readerDattaLink").href = doc.url || `https://datta.ir/library/${encodeURIComponent(doc.id)}`;
+    const sourceUrl = doc.url || `https://datta.ir/library/${encodeURIComponent(doc.id)}`;
+    el("readerDattaLink").href = sourceUrl;
 
     renderReaderMeta(doc);
+    populateReaderJump([]);
+    el("articleFilterStat").textContent = "";
 
     const body = el("readerBody");
     body.innerHTML = `
@@ -760,28 +796,36 @@
     `;
 
     try {
-      const res = await fetch(`./data/docs/${encodeURIComponent(doc.safe_id)}.json`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const payload = await res.json();
+      if (doc.has_local_doc === false && !doc.viewer_pack) throw new Error("Unpublished document");
+      const payload = await fetchReaderPayload(doc, request.signal);
+      if (request.signal.aborted) return;
       state.activeDocPayload = payload;
       renderReaderMeta({ ...doc, ...payload });
       populateReaderJump(payload.articles || []);
       renderReaderArticles();
     } catch {
-      populateReaderJump([]);
-      el("articleFilterStat").textContent = "";
+      if (request.signal.aborted) return;
+      const unpublished = doc.has_local_doc === false && !doc.viewer_pack;
+      const scan = scanLink(doc.excerpt, true);
+      const sourceHasNoText = scan && /متن .* هنوز وارد سامانه نشده است/.test(doc.excerpt || "");
+      const heading = sourceHasNoText
+        ? "متن تایپی در منبع موجود نیست"
+        : unpublished ? "متن کامل در نمایشگر منتشر نشده است" : "خطا در بارگذاری متن کامل";
+      const message = sourceHasNoText
+        ? "طبق دادهٔ کرال‌شده، منبع به‌جای متن تایپی به تصویر سند ارجاع می‌دهد."
+        : unpublished ? "متن این سند روی این نمایشگر در دسترس نیست." : "بارگذاری متن ناموفق بود؛ دوباره تلاش کنید.";
       body.innerHTML = `
         <div class="state-box">
-          <h3>فراداده سند کرال شده است</h3>
-          <p>متن کامل مواد این سند در آرتیفکت JSONL مربوط به GitHub Actions ذخیره شده است${
-            doc.excerpt ? `؛ گزیده موجود:` : "."
-          }</p>
-          ${doc.excerpt ? `<blockquote class="article-block" style="text-align:right">${escapeHtml(doc.excerpt)}</blockquote>` : ""}
-          <a href="${escapeHtml(doc.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="margin-top:12px">
-            مشاهده سند کامل در سامانه داتا ↗
-          </a>
+          <h3>${heading}</h3>
+          <p>${message}</p>
+          ${!sourceHasNoText && doc.excerpt ? `<blockquote class="article-block" style="text-align:right">${escapeHtml(doc.excerpt)}</blockquote>` : ""}
+          ${scan || `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
+            صفحه سند در داتا ↗
+          </a>`}
         </div>
       `;
+    } finally {
+      if (!request.signal.aborted) updateDocCsvButton();
     }
   }
 
@@ -830,6 +874,11 @@
     if (!payload) return;
 
     const allArticles = payload.articles || [];
+    if (!allArticles.length) {
+      el("articleFilterStat").textContent = "";
+      el("readerBody").innerHTML = `<div class="state-box"><p>در نسخهٔ کرال‌شده هیچ ماده یا بخشی ثبت نشده است.</p></div>`;
+      return;
+    }
     const qNorm = normFa(state.readerQuery);
     const terms = qNorm ? qNorm.split(" ").filter(Boolean) : [];
 
@@ -868,6 +917,7 @@
           </div>
         </div>
         <p class="article-text">${highlightText(a.text || "", state.readerQuery)}</p>
+        ${scanLink(a.text)}
       </section>
     `
     );
@@ -905,11 +955,14 @@
   }
 
   function closeReader() {
+    state.readerRequest?.abort();
+    state.readerRequest = null;
     el("readerBackdrop").classList.add("hidden");
     el("readerBackdrop").setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
     state.activeDoc = null;
     state.activeDocPayload = null;
+    updateDocCsvButton();
   }
 
   // ------------------------------------------------------------------
@@ -924,7 +977,44 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function updateDocCsvButton(loading = false) {
+    const btn = el("exportDocCsvBtn");
+    const hasArticles = state.activeDocPayload?.articles.length > 0;
+    btn.disabled = loading || !state.activeDoc;
+    btn.textContent = loading || !state.activeDoc ? "دانلود CSV سند"
+      : hasArticles ? "دانلود CSV مواد" : "دانلود CSV فراداده";
+    btn.title = loading ? "در انتظار بارگذاری متن سند"
+      : hasArticles ? "دانلود همهٔ مواد، بدون محدودیت جستجو یا تعداد نمایش"
+        : "متن مواد در دسترس نیست؛ فقط مشخصات و گزیده (در صورت وجود) دانلود می‌شوند";
+  }
+
+  function csvCell(value) {
+    const text = String(value ?? "");
+    // Quoting alone does not stop spreadsheet apps from executing formulas.
+    const safe = /^[\t\r\n]|^\s*[=+@-]/u.test(text) ? `'${text}` : text;
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+
+  function exportDocCsv() {
+    if (!state.activeDoc || el("exportDocCsvBtn").disabled) return;
+    const payload = state.activeDocPayload;
+    const doc = { ...state.activeDoc, ...payload };
+    const articles = payload?.articles || [];
+    const metadata = ["id", "title", "type", "subject", "approval_authority", "approved_at", "status", "article_count", "url", "source_url"];
+    const values = metadata.map((key) => doc[key]);
+    const rows = articles.length
+      ? [
+          [...metadata, "article_number", "article_id", "article_label", "toc_label", "article_text"],
+          ...articles.map((a, i) => [...values, i + 1, a.id, a.label, a.toc_label, a.text]),
+        ]
+      : [[...metadata, "excerpt"], [...values, doc.excerpt]];
+    const suffix = articles.length ? "articles" : "metadata";
+    const safeId = String(doc.id).replace(/[^a-z0-9_-]/gi, "_");
+    const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+    downloadBlob(csv, `datta-${safeId}-${suffix}.csv`, "text/csv;charset=utf-8");
   }
 
   function exportFilteredJson() {
@@ -1087,6 +1177,8 @@
         if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     });
+
+    el("exportDocCsvBtn").addEventListener("click", exportDocCsv);
 
     el("copyDocJsonBtn").addEventListener("click", () => {
       const data = state.activeDocPayload || state.activeDoc;

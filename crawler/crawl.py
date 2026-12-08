@@ -394,12 +394,13 @@ def crawl(args) -> int:
     if docs_dir:
         docs_dir.mkdir(parents=True, exist_ok=True)
 
+    require_local_doc = docs_dir and not getattr(args, "resume_from_state", False)
     for item in listing:
         doc_id = item["id"]
         if doc_id in done_ids and not args.refresh:
             doc_file_ok = True
             safe_name = f"{safe_doc_id(doc_id)}.json"
-            if docs_dir and not ((docs_dir / safe_name).exists() or (Path("data/docs") / safe_name).exists()):
+            if require_local_doc and not ((docs_dir / safe_name).exists() or (Path("data/docs") / safe_name).exists()):
                 doc_file_ok = False
             if doc_file_ok and state.get(doc_id) == item.get("updatedAt"):
                 skipped += 1
@@ -497,6 +498,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--manifest", default=None, help="manifest JSON path (default: <out>.manifest.json)")
     p.add_argument("--state", default=None, help="resume state path (default: <out>.state.json)")
     p.add_argument("--docs-dir", default=None, help="write compact viewer JSON files to this directory")
+    p.add_argument("--resume-from-state", action="store_true", help="skip unchanged documents in state even if their viewer file is stored externally")
     p.add_argument("--counts-out", default=None, help="write corpus counts_by_type JSON to this path")
     p.add_argument("--types", default=None, help="comma-separated نوع سند filter, e.g. 'قانون,مقرره'")
     p.add_argument("--limit", type=int, default=None, help="only crawl the first N listing entries (smoke test)")

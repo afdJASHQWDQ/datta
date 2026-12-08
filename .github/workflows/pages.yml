@@ -1,9 +1,5 @@
 name: Deploy explorer to GitHub Pages
 
-# Serves the static explorer (index.html + assets + data/) at
-# https://afdJASHQWDQ.github.io/datta/
-# Redeploys automatically whenever the crawl data or UI changes on main.
-
 on:
   workflow_dispatch:
   push:
@@ -11,13 +7,18 @@ on:
     paths:
       - "index.html"
       - "assets/**"
+      - "crawler/publish.py"
+      - "crawler/records.py"
       - "data/**"
       - ".nojekyll"
       - ".github/workflows/pages.yml"
+  # Commits from the crawler's GITHUB_TOKEN do not trigger push workflows.
+  workflow_run:
+    workflows: ["Crawl datta.ir"]
+    branches: [main]
+    types: [completed]
 
 permissions:
-  pages: write
-  id-token: write
   contents: read
 
 concurrency:
@@ -25,19 +26,124 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  build:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: write # Store durable viewer packs outside Git and expiring Actions artifacts.
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SNAPSHOT_TAG: viewer-data
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore published viewer packs and download new crawl shards
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir -p viewer-work/artifacts
+          cd viewer-work
+          touch runs.txt
+          # List rather than treating a failed release lookup as a missing snapshot.
+          release_id=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == "viewer-data") | .id')
+          echo "release_id=$release_id" >> "$GITHUB_ENV"
+          if [[ -n "$release_id" ]]; then
+            previous=$(gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets?per_page=100" \
+              | jq -r '[.[][] | select(.name | test("^viewer-docs-.*\\.zip$"))] | sort_by(.id) | last | .name // empty')
+            if [[ -n "$previous" ]]; then
+              gh release download "$SNAPSHOT_TAG" --pattern "$previous" --output previous.zip
+              unzip -p previous.zip runs.txt > runs.txt
+              echo "previous_asset=$previous" >> "$GITHUB_ENV"
+            fi
+          fi
+
+          since=$(date -u -d '90 days ago' +%F)
+          gh api --paginate -X GET "repos/$GH_REPO/actions/workflows/crawl.yml/runs" \
+            -f branch=main -f status=completed -f "created=>=$since" -F per_page=100 \
+            --jq '.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure") | [.id, .run_attempt] | @tsv' > recent.tsv
+          while read -r run attempt; do
+            key="$run/$attempt"
+            if grep -Fxq "$key" runs.txt; then continue; fi
+            gh api --paginate "repos/$GH_REPO/actions/runs/$run/artifacts?per_page=100" \
+              --jq '.artifacts[] | select(.expired == false and (.name | test("^shard-[0-9]+$"))) | .name' > shards.txt
+            mapfile -t shards < shards.txt
+            if (( ${#shards[@]} == 0 )); then continue; fi
+            args=()
+            for shard in "${shards[@]}"; do args+=(--name "$shard"); done
+            gh run download "$run" "${args[@]}" --dir "artifacts/$run"
+            echo "$key" >> runs.txt
+            touch changed
+          done < recent.tsv
+
+      - name: Build viewer and save an updated snapshot
+        run: |
+          work="$RUNNER_TEMP/viewer-work"
+          args=()
+          if [[ -f "$work/previous.zip" ]]; then args+=(--snapshot "$work/previous.zip"); fi
+          python -m crawler.publish --artifacts "$work/artifacts" --site "$work/site" "${args[@]}"
+          # Pages limits a published site to 1 GB; the packs are already gzip-compressed.
+          if (( $(du -sb "$work/site" | cut -f1) >= 1000000000 )); then
+            echo "::error::Viewer build exceeds the GitHub Pages site size limit."
+            exit 1
+          fi
+          if [[ -f "$work/changed" || ! -f "$work/previous.zip" ]]; then
+            cp "$work/runs.txt" "$work/site/data/runs.txt"
+            asset="viewer-docs-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.zip"
+            (cd "$work/site/data" && zip -q -0 -r "$work/$asset" viewer runs.txt)
+            rm "$work/site/data/runs.txt"
+            if [[ -z "$release_id" ]]; then
+              gh release create "$SNAPSHOT_TAG" --target main --prerelease \
+                --title "Explorer data snapshots" --notes "Generated document-text packs for GitHub Pages deployments."
+            fi
+            gh release upload "$SNAPSHOT_TAG" "$work/$asset"
+            if [[ -n "$previous_asset" ]]; then
+              gh release delete-asset "$SNAPSHOT_TAG" "$previous_asset" --yes
+            fi
+          fi
+
+      - name: Check the reported document in the generated viewer
+        run: |
+          python - <<'PY'
+          import gzip, json, os
+          from pathlib import Path
+
+          site = Path(os.environ["RUNNER_TEMP"]) / "viewer-work/site"
+          doc_id = "17909947464342766425"
+          for part in (site / "data/index").glob("part-*.json"):
+              entry = next((doc for doc in json.loads(part.read_bytes()) if doc["id"] == doc_id), None)
+              if entry and entry.get("viewer_pack"):
+                  payload = json.loads(gzip.decompress((site / "data/viewer" / f"{entry['viewer_pack']}.bin").read_bytes()))[doc_id]
+                  articles = payload["articles"]
+                  with_text = sum(bool(article.get("text", "").strip()) for article in articles)
+                  print(f"{doc_id}: {len(articles)} published sections, {with_text} with nonempty text")
+                  break
+          else:
+              print(f"::warning::No payload for {doc_id} was recovered from the crawl artifacts.")
+          PY
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/viewer-work/site
+
   deploy:
+    needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true # auto-create the Pages site on first run
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: "."
       - id: deployment
         uses: actions/deploy-pages@v4
